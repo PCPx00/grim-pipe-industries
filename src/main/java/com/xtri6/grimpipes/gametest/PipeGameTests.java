@@ -836,4 +836,127 @@ public final class PipeGameTests {
         h.assertTrue(PipeTier.HOLLOW.itemsPerOperation() == before, "config not restored");
         h.succeed();
     }
+
+    // ---- 1.5.0 ----
+
+    private static void paint(GameTestHelper h, int x, int y, int z, net.minecraft.world.item.DyeColor color) {
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                new ItemStack(net.minecraft.world.item.DyeItem.byColor(color)));
+        playerClick(h, player, new BlockPos(x, y, z), 8, 16, 8, Direction.UP, false);
+    }
+
+    /** A red pipe next to a blue pipe: they don't join, so nothing reaches the far chest. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void differentPaintsStayApart(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 4, 1, 0);
+        a.setItem(0, new ItemStack(Items.STICK, 16));
+        PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.ITEM);
+        PipeBlockEntity p2 = pipe(h, 2, 1, 0, PipeType.ITEM);
+        pipe(h, 3, 1, 0, PipeType.ITEM);
+        p1.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        paint(h, 1, 1, 0, net.minecraft.world.item.DyeColor.RED);
+        paint(h, 2, 1, 0, net.minecraft.world.item.DyeColor.BLUE);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(p1.paint() == net.minecraft.world.item.DyeColor.RED.getId() + 1, "red paint not applied");
+            h.assertTrue(p1.key().arm(PipeType.ITEM.ordinal(), Direction.EAST) == PipeKey.ARM_NONE, "red joined blue");
+            h.assertTrue(p2.key().arm(PipeType.ITEM.ordinal(), Direction.WEST) == PipeKey.ARM_NONE, "blue joined red");
+            h.assertTrue(count(b, Items.STICK) == 0, "items crossed colors: " + count(b, Items.STICK));
+            h.assertTrue(count(a, Items.STICK) == 16, "items left the source with nowhere to go");
+            h.succeed();
+        });
+    }
+
+    /** Red joins unpainted joins red; clicking with the same dye again removes the paint. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void samePaintAndUnpaintedJoin(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 4, 1, 0);
+        a.setItem(0, new ItemStack(Items.STICK, 16));
+        PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.ITEM);
+        pipe(h, 2, 1, 0, PipeType.ITEM);
+        PipeBlockEntity p3 = pipe(h, 3, 1, 0, PipeType.ITEM);
+        p1.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        paint(h, 1, 1, 0, net.minecraft.world.item.DyeColor.RED);
+        paint(h, 3, 1, 0, net.minecraft.world.item.DyeColor.RED);
+        paint(h, 3, 1, 0, net.minecraft.world.item.DyeColor.LIME);
+        paint(h, 3, 1, 0, net.minecraft.world.item.DyeColor.LIME); // same dye again: unpainted
+        h.succeedWhen(() -> {
+            h.assertTrue(p3.paint() == 0, "second click with the same dye should clear the paint");
+            h.assertTrue(count(b, Items.STICK) == 16, "B has " + count(b, Items.STICK));
+        });
+    }
+
+    /** An Output end with a stock limit of 10 keeps exactly 10 in its chest and leaves the rest. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void stockLimitKeepsCount(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 3, 1, 0);
+        a.setItem(0, new ItemStack(Items.STICK, 64));
+        a.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+        PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.ITEM);
+        PipeBlockEntity p2 = pipe(h, 2, 1, 0, PipeType.ITEM);
+        p1.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p1, PipeType.ITEM, Direction.WEST, PipeTier.SOULFORGED);
+        p2.endConfig(PipeType.ITEM.ordinal(), Direction.EAST).setStock(10);
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(count(b, Items.STICK) == 10, "B has " + count(b, Items.STICK) + " sticks");
+            h.assertTrue(count(b, Items.COBBLESTONE) == 10, "B has " + count(b, Items.COBBLESTONE) + " cobblestone");
+            h.assertTrue(count(a, Items.STICK) == 54, "A has " + count(a, Items.STICK) + " sticks");
+            h.succeed();
+        });
+    }
+
+    /** Overflow: a stocked chest with priority takes 10, everything else goes on to the next chest. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void stockLimitOverflowsToNext(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 1);
+        Container stocked = chest(h, 2, 1, 0);
+        Container rest = chest(h, 3, 1, 1);
+        a.setItem(0, new ItemStack(Items.STICK, 40));
+        PipeBlockEntity p1 = pipe(h, 1, 1, 1, PipeType.ITEM);
+        PipeBlockEntity p2 = pipe(h, 2, 1, 1, PipeType.ITEM);
+        p1.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        EndConfig keep = p2.endConfig(PipeType.ITEM.ordinal(), Direction.NORTH);
+        keep.setStock(10);
+        keep.setPriority(5);
+        h.succeedWhen(() -> {
+            h.assertTrue(count(stocked, Items.STICK) == 10, "stocked chest has " + count(stocked, Items.STICK));
+            h.assertTrue(count(rest, Items.STICK) == 30, "overflow chest has " + count(rest, Items.STICK));
+        });
+    }
+
+    /** Fluids: a stock limit of 2 keeps 2 buckets in the tank. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void fluidStockLimit(GameTestHelper h) {
+        h.setBlock(0, 1, 0, Blocks.GOLD_BLOCK);
+        h.setBlock(3, 1, 0, Blocks.LAPIS_BLOCK);
+        PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.FLUID);
+        PipeBlockEntity p2 = pipe(h, 2, 1, 0, PipeType.FLUID);
+        p1.setMode(PipeType.FLUID.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        p2.endConfig(PipeType.FLUID.ordinal(), Direction.EAST).setStock(2);
+        BlockPos sink = h.absolutePos(new BlockPos(3, 1, 0));
+        h.runAfterDelay(120, () -> {
+            int stored = TestCaps.FLUID.containsKey(sink) ? TestCaps.FLUID.get(sink).getFluidAmount() : 0;
+            h.assertTrue(stored == 2000, "sink has " + stored + " mB");
+            h.succeed();
+        });
+    }
+
+    /** Paint survives a save and reload, and the imprint copies the stock limit. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void paintAndStockAreSaved(GameTestHelper h) {
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        p.setPaint(5);
+        h.setBlock(0, 1, 0, Blocks.CHEST);
+        p.refreshConnections();
+        p.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).setStock(42);
+        var tag = p.saveWithFullMetadata(h.getLevel().registryAccess());
+        PipeBlockEntity copy = pipe(h, 3, 1, 0, PipeType.ITEM);
+        copy.loadWithComponents(tag, h.getLevel().registryAccess());
+        h.assertTrue(copy.paint() == 5, "paint lost: " + copy.paint());
+        h.assertTrue(copy.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).stock() == 42, "stock lost");
+        h.succeed();
+    }
 }

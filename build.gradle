@@ -184,6 +184,11 @@ dependencies {
         localRuntime "maven.modrinth:guideme:${guideme_version}"
         localRuntime "maven.modrinth:refined-storage:${rs_version}"
         localRuntime "maven.modrinth:create:${create_version}"
+        localRuntime "maven.modrinth:powah:6.2.10-neoforge"
+        localRuntime "maven.modrinth:cloth-config:15.0.140+neoforge"
+        localRuntime "maven.modrinth:industrial-foregoing:1.21-3.6.39"
+        localRuntime "maven.modrinth:titanium:1.21-4.0.51"
+        localRuntime "maven.modrinth:enderio:v8.2.12-beta"
         if (file('../gsi/build/libs/grimsoul-1.0.1.jar').exists()) {
             localRuntime files('../gsi/build/libs/grimsoul-1.0.1.jar')
         }

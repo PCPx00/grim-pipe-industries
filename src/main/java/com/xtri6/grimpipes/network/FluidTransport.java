@@ -78,7 +78,11 @@ final class FluidTransport {
             if (!dest.accepts(available)) {
                 continue;
             }
-            int accepted = to.fill(available.copyWithAmount(remaining), FluidAction.SIMULATE);
+            int room = dest.fluidRoom(to, available.copyWithAmount(remaining));
+            if (room <= 0) {
+                continue; // already stocked
+            }
+            int accepted = to.fill(available.copyWithAmount(room), FluidAction.SIMULATE);
             if (accepted <= 0) {
                 continue;
             }
@@ -113,7 +117,11 @@ final class FluidTransport {
             if (to == null || !dest.accepts(resource)) {
                 continue;
             }
-            int filled = to.fill(resource.copyWithAmount(remaining), action);
+            int room = dest.fluidRoom(to, resource.copyWithAmount(remaining));
+            if (room <= 0) {
+                continue;
+            }
+            int filled = to.fill(resource.copyWithAmount(room), action);
             total += filled;
             remaining -= filled;
         }

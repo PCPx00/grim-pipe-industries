@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
  *    bits 5-34  per direction (5 bits each): types shared with a neighboring pipe on that side (layout key)
  *    bits 35-39 strand types currently moving something (flow animation)
  *    bit  40    hidden behind a facade
+ *    bits 41-45 paint: 0 none, 1-16 dye color id + 1 (pipes of different colors don't join)
  * b: 2 bits per (type, direction): 0 none, 1 link to another pipe, 2 end in Output mode, 3 end in Input mode
  * c, d: 3 bits per (type, direction): speed-card tier of that end (slots 0-20 in c, 21-29 in d)
  * </pre>
@@ -41,6 +42,16 @@ public record PipeKey(long a, long b, long c, long d) {
 
     public boolean hasFacade() {
         return ((a >>> 40) & 1) != 0;
+    }
+
+    /** 0 = unpainted, otherwise dye color id + 1. */
+    public int paint() {
+        return (int) ((a >>> 41) & 31);
+    }
+
+    /** Two pipes can join when either is unpainted or both have the same paint. */
+    public static boolean paintsJoin(int p1, int p2) {
+        return p1 == 0 || p2 == 0 || p1 == p2;
     }
 
     public int sharedMask(Direction dir) {
@@ -85,6 +96,11 @@ public record PipeKey(long a, long b, long c, long d) {
 
         public Builder facade(boolean hidden) {
             a = hidden ? a | (1L << 40) : a & ~(1L << 40);
+            return this;
+        }
+
+        public Builder paint(int paint) {
+            a = (a & ~(31L << 41)) | ((long) (paint & 31) << 41);
             return this;
         }
 

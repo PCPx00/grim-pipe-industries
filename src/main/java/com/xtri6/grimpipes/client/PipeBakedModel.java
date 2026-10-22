@@ -32,22 +32,32 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 public final class PipeBakedModel implements IDynamicBakedModel {
     private static final ChunkRenderTypeSet RENDER_TYPES = ChunkRenderTypeSet.of(RenderType.cutout());
 
-    private final TextureAtlasSprite[] strand;
+    /** Every sprite the pipe model draws with. Each colored part has a base and a full-bright glow layer. */
+    public static final class Sprites {
+        final TextureAtlasSprite[] strand = new TextureAtlasSprite[PipeType.COUNT];
+        final TextureAtlasSprite[] strandGlow = new TextureAtlasSprite[PipeType.COUNT];
+        final TextureAtlasSprite[] node = new TextureAtlasSprite[PipeType.COUNT];
+        final TextureAtlasSprite[] nodeGlow = new TextureAtlasSprite[PipeType.COUNT];
+        TextureAtlasSprite tipOutput;
+        TextureAtlasSprite tipOutputGlow;
+        TextureAtlasSprite tipInput;
+        TextureAtlasSprite tipInputGlow;
+        TextureAtlasSprite tierOverlay;
+        TextureAtlasSprite flow;
+        TextureAtlasSprite paint;
+        TextureAtlasSprite paintNode;
+    }
+
+    /** Tint index for the paint stripes; the block color handler looks up the pipe's dye color. */
+    public static final int PAINT_TINT = 10;
+
+    private final Sprites s;
     private final TextureAtlasSprite[] node;
-    private final TextureAtlasSprite tipOutput;
-    private final TextureAtlasSprite tipInput;
-    private final TextureAtlasSprite tierOverlay;
-    private final TextureAtlasSprite flow;
     private final Map<PipeKey, List<BakedQuad>> cache = new ConcurrentHashMap<>();
 
-    public PipeBakedModel(TextureAtlasSprite[] strand, TextureAtlasSprite[] node, TextureAtlasSprite tipOutput,
-                          TextureAtlasSprite tipInput, TextureAtlasSprite tierOverlay, TextureAtlasSprite flow) {
-        this.flow = flow;
-        this.strand = strand;
-        this.node = node;
-        this.tipOutput = tipOutput;
-        this.tipInput = tipInput;
-        this.tierOverlay = tierOverlay;
+    public PipeBakedModel(Sprites sprites) {
+        this.s = sprites;
+        this.node = sprites.node;
     }
 
     @Override
@@ -124,11 +134,27 @@ public final class PipeBakedModel implements IDynamicBakedModel {
         List<BakedQuad> out = new ArrayList<>();
         List<PipeGeometry.Part> parts = PipeGeometry.layout(key).parts();
         boolean showFlow = !ClientConfig.SPEC.isLoaded() || ClientConfig.SHOW_FLOW.get();
+        boolean painted = key.paint() != 0;
         // Core faces hidden behind an arm are skipped.
         boolean[] armOn = new boolean[6];
         for (PipeGeometry.Part part : parts) {
             if (part.kind() == PipeGeometry.PartKind.ARM) {
                 armOn[part.dir().get3DDataValue()] = true;
+            }
+        }
+        // A straight run (arms on exactly two opposite sides) draws its core like the arms, so long lines look
+        // seamless; junctions, corners and ends show the core block.
+        int straightAxis = -1;
+        int arms = 0;
+        for (boolean on : armOn) {
+            arms += on ? 1 : 0;
+        }
+        if (arms == 2) {
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                if (armOn[Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE).get3DDataValue()]
+                        && armOn[Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE).get3DDataValue()]) {
+                    straightAxis = axis.ordinal();
+                }
             }
         }
         for (PipeGeometry.Part part : parts) {
@@ -155,21 +181,44 @@ public final class PipeBakedModel implements IDynamicBakedModel {
                     float[][] band = part.band(face, i);
                     int type = part.types()[i];
                     switch (part.kind()) {
-                        case CORE -> QuadBuilder.box(out, node[type], band[0], band[1], face, -1, -1, 0);
+                        case CORE -> {
+                            if (straightAxis >= 0) {
+                                QuadBuilder.box(out, s.strand[type], band[0], band[1], face, straightAxis, -1, 0);
+                                QuadBuilder.box(out, s.strandGlow[type], band[0], band[1], face, straightAxis, -1, 0.005f, true);
+                                if (painted) {
+                                    QuadBuilder.box(out, s.paint, band[0], band[1], face, straightAxis, PAINT_TINT, 0.01f);
+                                }
+                                if (showFlow && key.flowing(type)) {
+                                    QuadBuilder.box(out, s.flow, band[0], band[1], face, straightAxis, -1, 0.015f, true);
+                                }
+                                continue;
+                            }
+                            QuadBuilder.box(out, s.node[type], band[0], band[1], face, -1, -1, 0);
+                            QuadBuilder.box(out, s.nodeGlow[type], band[0], band[1], face, -1, -1, 0.005f, true);
+                            if (painted) {
+                                QuadBuilder.box(out, s.paintNode, band[0], band[1], face, -1, PAINT_TINT, 0.01f);
+                            }
+                        }
                         case ARM -> {
-                            QuadBuilder.box(out, strand[type], band[0], band[1], face, dir.getAxis().ordinal(), -1, 0);
+                            int axis = dir.getAxis().ordinal();
+                            QuadBuilder.box(out, s.strand[type], band[0], band[1], face, axis, -1, 0);
+                            QuadBuilder.box(out, s.strandGlow[type], band[0], band[1], face, axis, -1, 0.005f, true);
+                            if (painted) {
+                                QuadBuilder.box(out, s.paint, band[0], band[1], face, axis, PAINT_TINT, 0.01f);
+                            }
                             if (showFlow && key.flowing(type)) {
-                                // Animated pulses along a strand that is moving something.
-                                QuadBuilder.box(out, flow, band[0], band[1], face, dir.getAxis().ordinal(), -1, 0.01f);
+                                // Bright streaks along a strand that is moving something.
+                                QuadBuilder.box(out, s.flow, band[0], band[1], face, axis, -1, 0.015f, true);
                             }
                         }
                         case TIP -> {
                             boolean input = part.arms()[i] == PipeKey.ARM_INPUT;
-                            QuadBuilder.box(out, input ? tipInput : tipOutput, band[0], band[1], face, -1, -1, 0);
+                            QuadBuilder.box(out, input ? s.tipInput : s.tipOutput, band[0], band[1], face, -1, -1, 0);
+                            QuadBuilder.box(out, input ? s.tipInputGlow : s.tipOutputGlow, band[0], band[1], face, -1, -1, 0.005f, true);
                             if (input) {
                                 // Speed-card tier corners, tinted by the block color handler.
                                 int tint = 1 + key.endTier(type, dir);
-                                QuadBuilder.box(out, tierOverlay, band[0], band[1], face, -1, tint, 0.02f);
+                                QuadBuilder.box(out, s.tierOverlay, band[0], band[1], face, -1, tint, 0.02f);
                             }
                         }
                     }

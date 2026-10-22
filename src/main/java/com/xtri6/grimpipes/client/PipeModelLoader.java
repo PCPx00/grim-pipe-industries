@@ -32,17 +32,23 @@ public final class PipeModelLoader implements IGeometryLoader<PipeModelLoader.Ge
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites,
                                ModelState state, ItemOverrides overrides) {
-            TextureAtlasSprite[] strand = new TextureAtlasSprite[PipeType.COUNT];
-            TextureAtlasSprite[] node = new TextureAtlasSprite[PipeType.COUNT];
+            PipeBakedModel.Sprites s = new PipeBakedModel.Sprites();
             for (PipeType t : PipeType.VALUES) {
-                strand[t.ordinal()] = sprites.apply(material("block/pipe_" + t.id()));
-                node[t.ordinal()] = sprites.apply(material("block/pipe_" + t.id() + "_node"));
+                int i = t.ordinal();
+                s.strand[i] = sprites.apply(material("block/pipe_" + t.id()));
+                s.strandGlow[i] = sprites.apply(material("block/pipe_" + t.id() + "_glow"));
+                s.node[i] = sprites.apply(material("block/pipe_" + t.id() + "_node"));
+                s.nodeGlow[i] = sprites.apply(material("block/pipe_" + t.id() + "_node_glow"));
             }
-            return new PipeBakedModel(strand, node,
-                    sprites.apply(material("block/pipe_tip_output")),
-                    sprites.apply(material("block/pipe_tip_input")),
-                    sprites.apply(material("block/pipe_tier_overlay")),
-                    sprites.apply(material("block/pipe_flow")));
+            s.tipOutput = sprites.apply(material("block/pipe_tip_output"));
+            s.tipOutputGlow = sprites.apply(material("block/pipe_tip_output_glow"));
+            s.tipInput = sprites.apply(material("block/pipe_tip_input"));
+            s.tipInputGlow = sprites.apply(material("block/pipe_tip_input_glow"));
+            s.tierOverlay = sprites.apply(material("block/pipe_tier_overlay"));
+            s.flow = sprites.apply(material("block/pipe_flow"));
+            s.paint = sprites.apply(material("block/pipe_paint"));
+            s.paintNode = sprites.apply(material("block/pipe_paint_node"));
+            return new PipeBakedModel(s);
         }
     }
 

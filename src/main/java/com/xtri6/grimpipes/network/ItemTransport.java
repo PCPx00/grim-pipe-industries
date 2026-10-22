@@ -89,6 +89,13 @@ final class ItemTransport {
             if (!dest.accepts(sim)) {
                 continue;
             }
+            int room = dest.itemRoom(to, sim);
+            if (room <= 0) {
+                continue; // already stocked
+            }
+            if (room < sim.getCount()) {
+                sim = sim.copyWithCount(room);
+            }
             ItemStack rest = ItemHandlerHelper.insertItem(to, sim, true);
             int canMove = sim.getCount() - rest.getCount();
             if (canMove <= 0) {
@@ -139,7 +146,13 @@ final class ItemTransport {
             }
             IItemHandler to = dest.items();
             if (to != null && dest.accepts(remaining)) {
-                remaining = ItemHandlerHelper.insertItem(to, remaining, simulate);
+                int room = dest.itemRoom(to, remaining);
+                if (room <= 0) {
+                    continue;
+                }
+                ItemStack part = remaining.copyWithCount(room);
+                ItemStack left = ItemHandlerHelper.insertItem(to, part, simulate);
+                remaining = remaining.copyWithCount(remaining.getCount() - (part.getCount() - left.getCount()));
             }
         }
         if (!simulate) {

@@ -43,7 +43,7 @@ It's done when you see **BUILD SUCCESSFUL**.
 The jar is in:
 
 ```
-build\libs\grimpipes-1.4.0.jar
+build\libs\grimpipes-1.5.0.jar
 ```
 
 ## 6. Put it in Nine Craft
@@ -66,9 +66,9 @@ This opens a dev copy of Minecraft with only this mod loaded, which is faster fo
 | --- | --- |
 | `JAVA_HOME is not set` or `java is not recognized` | Reinstall Temurin 21 with "Set JAVA_HOME" turned on, then open a new terminal. |
 | `Unsupported class file major version` | Your PC is using an older Java. Run `java -version` and make sure it's 21. |
-| `error:` lines with `.java` file names | A compile error. Copy the full error text and send it to Claude to fix. |
+| `error:` lines with `.java` file names | A compile error. Copy the full error text into a GitHub issue so it can be fixed. |
 | Build hangs on "Downloading" | Check your internet connection or antivirus, then run the command again. |
-| Game crashes on launch | Send the crash report from the `crash-reports` folder to Claude. |
+| Game crashes on launch | Attach the crash report from the `crash-reports` folder to a GitHub issue. |
 
 ## Editing in an IDE (optional)
 

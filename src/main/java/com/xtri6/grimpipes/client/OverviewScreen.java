@@ -95,8 +95,8 @@ public class OverviewScreen extends Screen {
         g.fill(x0, top + 29, left + WIDTH - 8, top + 30, GuiStyle.ACCENT);
 
         for (int i = 0; i < 6; i++) {
-            GuiStyle.centered(g, font, Component.translatable("gui.grimpipes.side_short." + SIDES[i].getName()),
-                    left + LEFT + i * CELL + CELL / 2, top + TOP - 10, GuiStyle.TEXT_DIM, false);
+            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.side_short." + SIDES[i].getName()),
+                    left + LEFT + i * CELL + CELL / 2, top + TOP - 10, CELL - 3, GuiStyle.TEXT_DIM);
         }
 
         PipeKey key = be.key();
@@ -107,8 +107,7 @@ public class OverviewScreen extends Screen {
             int t = type.ordinal();
             int y = top + TOP + r * ROW_H;
             g.renderItem(new ItemStack(Registration.pipeItem(type)), x0, y + 2);
-            String name = Component.translatable("item.grimpipes." + type.id() + "_pipe").getString().replace("Reaper ", "");
-            g.drawString(font, font.plainSubstrByWidth(name, LEFT - 30), x0 + 20, y + 6, GuiStyle.TEXT, false);
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.type." + type.id()), x0 + 20, y + 6, LEFT - 30, GuiStyle.TEXT);
             for (int i = 0; i < 6; i++) {
                 Direction d = SIDES[i];
                 int cx = left + LEFT + i * CELL;

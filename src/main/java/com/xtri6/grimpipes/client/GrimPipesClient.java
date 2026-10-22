@@ -47,7 +47,14 @@ public final class GrimPipesClient {
                 }
                 return 0xFFFFFF;
             }
-            return tint >= 1 ? PipeTier.byIndex(tint - 1).rgb() : 0xFFFFFF;
+            if (tint == PipeBakedModel.PAINT_TINT) {
+                if (level != null && pos != null && level.getBlockEntity(pos) instanceof com.xtri6.grimpipes.block.PipeBlockEntity be
+                        && be.key().paint() != 0) {
+                    return net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1).getTextureDiffuseColor() & 0xFFFFFF;
+                }
+                return 0xFFFFFF;
+            }
+            return tint >= 1 && tint <= 5 ? PipeTier.byIndex(tint - 1).rgb() : 0xFFFFFF;
         }, Registration.PIPE.get());
     }
 }

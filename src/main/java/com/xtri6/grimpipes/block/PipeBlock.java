@@ -222,6 +222,21 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        // Dye: paint the pipe. Pipes painted different colors never join, so parallel lines stay apart.
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
+            if (!level.isClientSide) {
+                int wanted = dye.getDyeColor().getId() + 1;
+                boolean clear = be.paint() == wanted;
+                be.setPaint(clear ? 0 : wanted);
+                level.playSound(null, pos, clear ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
+                player.displayClientMessage(clear
+                        ? Component.translatable("message.grimpipes.paint.cleared").withStyle(ChatFormatting.GRAY)
+                        : Component.translatable("message.grimpipes.paint.set",
+                                Component.translatable("color.minecraft." + dye.getDyeColor().getName())), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         // Copy and paste end settings.
         if (stack.getItem() instanceof ImprintItem) {
             if (!level.isClientSide) {

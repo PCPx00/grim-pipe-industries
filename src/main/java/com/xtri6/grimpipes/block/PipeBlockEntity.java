@@ -56,6 +56,8 @@ public class PipeBlockEntity extends BlockEntity {
     /** Block this pipe is disguised as, or null. */
     @Nullable
     private BlockState facade;
+    /** 0 = unpainted, otherwise dye color id + 1. Pipes with different paint never join. */
+    private int paint;
     /** The other end of this pipe's Soul Link, or null. */
     @Nullable
     private BlockPos soulLink;
@@ -155,6 +157,16 @@ public class PipeBlockEntity extends BlockEntity {
             recomputeKey(true);
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
         }
+    }
+
+    public int paint() {
+        return paint;
+    }
+
+    /** Paints the whole pipe block (0 removes the paint). Neighbors re-check whether they still join. */
+    public void setPaint(int paint) {
+        this.paint = paint & 31;
+        onEdited();
     }
 
     @Nullable
@@ -315,12 +327,16 @@ public class PipeBlockEntity extends BlockEntity {
                 }
             }
         }
-        PipeKey.Builder b = new PipeKey.Builder().types(typeMask).flow(key.flowMask() & typeMask).facade(facade != null);
+        PipeKey.Builder b = new PipeKey.Builder().types(typeMask).flow(key.flowMask() & typeMask).facade(facade != null).paint(paint);
         for (Direction d : Direction.values()) {
             BlockPos np = worldPosition.relative(d);
             boolean loaded = server.isLoaded(np);
             BlockEntity nbe = loaded ? server.getBlockEntity(np) : null;
             PipeBlockEntity neighborPipe = nbe instanceof PipeBlockEntity p && !p.isRemoved() ? p : null;
+            boolean otherPaint = neighborPipe != null && !PipeKey.paintsJoin(paint, neighborPipe.paint);
+            if (otherPaint) {
+                neighborPipe = null; // a pipe painted another color is just a block to us: no link, no end
+            }
             b.shared(d, neighborPipe != null ? (typeMask & neighborPipe.typeMask) : typeMask);
 
             for (PipeType t : PipeType.VALUES) {
@@ -333,6 +349,8 @@ public class PipeBlockEntity extends BlockEntity {
                 if (mode != ConnectionMode.DISABLED) {
                     if (!loaded) {
                         arm = key.arm(ti, d); // keep what we had until that chunk is back
+                    } else if (otherPaint) {
+                        arm = PipeKey.ARM_NONE;
                     } else if (neighborPipe != null) {
                         if (neighborPipe.has(t) && neighborPipe.mode(ti, d.getOpposite()) != ConnectionMode.DISABLED) {
                             arm = PipeKey.ARM_LINK;
@@ -487,6 +505,9 @@ public class PipeBlockEntity extends BlockEntity {
         if (soulLink != null) {
             tag.putLong("SoulLink", soulLink.asLong());
         }
+        if (paint != 0) {
+            tag.putByte("Paint", (byte) paint);
+        }
     }
 
     /** Facade, needed by both the server and clients. */
@@ -500,6 +521,9 @@ public class PipeBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         typeMask = tag.getInt("Types") & 31;
+        if (!tag.getBoolean("SyncOnly")) {
+            paint = tag.getByte("Paint") & 31;
+        }
         byte[] saved = tag.getByteArray("Modes");
         System.arraycopy(saved, 0, modes, 0, Math.min(saved.length, modes.length));
         CompoundTag endTag = tag.getCompound("Ends");

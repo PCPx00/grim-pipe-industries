@@ -26,6 +26,8 @@ public final class EndConfig {
 
     public static final int MIN_PRIORITY = -99;
     public static final int MAX_PRIORITY = 99;
+    /** Output ends: largest stock limit (items, or buckets for fluids). */
+    public static final int MAX_STOCK = 30_000; // synced to the screen as a short
 
     private final Runnable onCardChanged;
     private final Runnable onChanged;
@@ -33,6 +35,8 @@ public final class EndConfig {
     private FilterMode mode = FilterMode.BLACKLIST;
     private RedstoneMode redstone = RedstoneMode.ALWAYS;
     private int priority;
+    /** Output ends: keep at most this many of each item (or buckets of each fluid) in the target; 0 = no limit. */
+    private int stock;
     private Distribution distribution = Distribution.ROUND_ROBIN;
     private boolean matchComponents;
     private boolean filterEmpty = true;
@@ -99,6 +103,18 @@ public final class EndConfig {
         }
     }
 
+    public int stock() {
+        return stock;
+    }
+
+    public void setStock(int stock) {
+        int clamped = Math.max(0, Math.min(MAX_STOCK, stock));
+        if (clamped != this.stock) {
+            this.stock = clamped;
+            onChanged.run();
+        }
+    }
+
     /** Input ends: how pulled things are spread over outputs of equal priority. */
     public Distribution distribution() {
         return distribution;
@@ -134,7 +150,7 @@ public final class EndConfig {
 
     public boolean isDefault() {
         return card.getStackInSlot(0).isEmpty() && filterEmpty && mode == FilterMode.BLACKLIST
-                && redstone == RedstoneMode.ALWAYS && priority == 0
+                && redstone == RedstoneMode.ALWAYS && priority == 0 && stock == 0
                 && distribution == Distribution.ROUND_ROBIN && !matchComponents;
     }
 
@@ -240,6 +256,9 @@ public final class EndConfig {
         tag.putInt("Mode", mode.ordinal());
         tag.putInt("Redstone", redstone.ordinal());
         tag.putInt("Priority", priority);
+        if (stock > 0) {
+            tag.putInt("Stock", stock);
+        }
         tag.putInt("Distribution", distribution.ordinal());
         tag.putBoolean("MatchComponents", matchComponents);
         return tag;
@@ -258,6 +277,7 @@ public final class EndConfig {
         redstone = RedstoneMode.byIndex(tag.getInt("Redstone"));
         priority = Math.max(MIN_PRIORITY, Math.min(MAX_PRIORITY, tag.getInt("Priority")));
         distribution = Distribution.byIndex(tag.getInt("Distribution"));
+        stock = Math.max(0, Math.min(MAX_STOCK, tag.getInt("Stock")));
         matchComponents = tag.getBoolean("MatchComponents");
         refreshFilterEmpty();
     }

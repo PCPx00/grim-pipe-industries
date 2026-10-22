@@ -84,15 +84,17 @@ public final class ShowcaseHook {
         // Let shaders compile and chunks settle.
         cam(-1.5, -55.6, 2.5, 11, -59.5, 10, null, 80, 12_350);
 
+        boolean guiOnly = Boolean.getBoolean("grimpipes.shots.guionly");
         // Stills
-        cam(-1.5, -55.6, 2.5, 11, -59.5, 10, "01_hero_dusk", 25, 12_350);
-        cam(21.5, -55.5, 2.5, 10, -60, 10, "02_factory_day", 25, 3_000);
-        cam(18.6, -57.4, 6.9, 15.5, -59.7, 11.4, "03_macro_bundle", 25, 4_000);
-        cam(6.5, -56.3, 6.4, 6.5, -60, 3.7, "04_tier_row", 25, 4_000);
-        cam(13.6, -58.3, 6.6, 13.6, -59.6, 4.5, "05_omni_bundle", 25, 4_000);
-        cam(0.3, -58.9, 7.4, 10.0, -59.6, 9.2, "06_main_line", 25, 1_200);
-        cam(20.5, -56.6, 13.0, 12.0, -60, 8.5, "07_sunset", 25, 12_150);
-
+        if (!guiOnly) {
+            cam(-1.5, -55.6, 2.5, 11, -59.5, 10, "01_hero_dusk", 25, 12_350);
+            cam(21.5, -55.5, 2.5, 10, -60, 10, "02_factory_day", 25, 3_000);
+            cam(18.6, -57.4, 6.9, 15.5, -59.7, 11.4, "03_macro_bundle", 25, 4_000);
+            cam(6.5, -56.3, 6.4, 6.5, -60, 3.7, "04_tier_row", 25, 4_000);
+            cam(13.6, -58.3, 6.6, 13.6, -59.6, 4.5, "05_omni_bundle", 25, 4_000);
+            cam(0.3, -58.9, 7.4, 10.0, -59.6, 9.2, "06_main_line", 25, 1_200);
+            cam(20.5, -56.6, 13.0, 12.0, -60, 8.5, "07_sunset", 25, 12_150);
+        }
         // GUI shots, one per theme
         String[] themes = {"reaper", "vanilla", "dark"};
         GuiStyle.Theme[] values = {GuiStyle.Theme.REAPER, GuiStyle.Theme.VANILLA, GuiStyle.Theme.DARK};
@@ -105,6 +107,10 @@ public final class ShowcaseHook {
         }
         SCRIPT.add(new Step(null, 5, server -> server.getPlayerList().getPlayers().get(0).closeContainer(), () -> GuiStyle.apply(GuiStyle.Theme.REAPER)));
 
+        if (guiOnly) {
+            SCRIPT.add(new Step(null, 3, server -> { }, () -> Minecraft.getInstance().stop()));
+            return;
+        }
         // Animation A: orbit around the "two pipes on one machine face" junction.
         int orbit = 36;
         for (int i = 0; i < orbit; i++) {
@@ -220,12 +226,7 @@ public final class ShowcaseHook {
         PipeBlockEntity be = pipe(level, 8, 4);
         PipeType type = PipeType.ITEM;
         Direction side = Direction.NORTH;
-        sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new EndMenu(id, inv, be, type, side),
-                Component.translatable("item.grimpipes.item_pipe")), buf -> {
-            buf.writeBlockPos(be.getBlockPos());
-            buf.writeVarInt(type.ordinal());
-            buf.writeVarInt(side.get3DDataValue());
-        });
+        com.xtri6.grimpipes.block.PipeBlock.openEnd(sp, be, type, side);
     }
 
     private static void build(MinecraftServer server) {

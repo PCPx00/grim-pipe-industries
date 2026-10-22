@@ -43,12 +43,14 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  */
 public class EndMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176;
-    public static final int HEIGHT = 222;
+    public static final int HEIGHT = 240;
     public static final int CARD_X = 26;
     public static final int CARD_Y = 48;
     public static final int FILTER_X = 98;
     public static final int FILTER_Y = 48;
-    public static final int INV_Y = 140;
+    public static final int INV_Y = 160;
+    /** Row of labeled controls between the filter and the inventory. */
+    public static final int CONTROLS_Y = 131;
 
     public static final int BTN_MODE = 0;
     public static final int BTN_REDSTONE = 1;
@@ -58,13 +60,18 @@ public class EndMenu extends AbstractContainerMenu {
     public static final int BTN_PRIORITY_UP_10 = 5;
     public static final int BTN_DISTRIBUTION = 6;
     public static final int BTN_MATCH = 7;
+    public static final int BTN_STOCK_DOWN = 8;
+    public static final int BTN_STOCK_UP = 9;
+    public static final int BTN_STOCK_DOWN_16 = 10;
+    public static final int BTN_STOCK_UP_16 = 11;
 
     private static final int DATA_MODE = 0;
     private static final int DATA_REDSTONE = 1;
     private static final int DATA_PRIORITY = 2;
     private static final int DATA_DISTRIBUTION = 3;
     private static final int DATA_MATCH = 4;
-    private static final int DATA_COUNT = 5;
+    private static final int DATA_STOCK = 5;
+    private static final int DATA_COUNT = 6;
 
     private final BlockPos pos;
     private final PipeType type;
@@ -147,6 +154,7 @@ public class EndMenu extends AbstractContainerMenu {
                     case DATA_REDSTONE -> cfg.redstone().ordinal();
                     case DATA_DISTRIBUTION -> cfg.distribution().ordinal();
                     case DATA_MATCH -> cfg.matchComponents() ? 1 : 0;
+                    case DATA_STOCK -> cfg.stock();
                     default -> cfg.priority();
                 };
             }
@@ -158,6 +166,7 @@ public class EndMenu extends AbstractContainerMenu {
                     case DATA_REDSTONE -> cfg.setRedstone(RedstoneMode.byIndex(value));
                     case DATA_DISTRIBUTION -> cfg.setDistribution(Distribution.byIndex(value));
                     case DATA_MATCH -> cfg.setMatchComponents(value != 0);
+                    case DATA_STOCK -> cfg.setStock(value);
                     default -> cfg.setPriority(value);
                 }
             }
@@ -214,6 +223,11 @@ public class EndMenu extends AbstractContainerMenu {
         return (short) data.get(DATA_PRIORITY);
     }
 
+    /** Output ends: keep at most this many of each item in the target (0 = no limit). */
+    public int stock() {
+        return data.get(DATA_STOCK) & 0xFFFF;
+    }
+
     public ItemStack card() {
         return input ? slots.get(0).getItem() : ItemStack.EMPTY;
     }
@@ -253,6 +267,22 @@ public class EndMenu extends AbstractContainerMenu {
             case BTN_PRIORITY_UP -> data.set(DATA_PRIORITY, priority() + 1);
             case BTN_PRIORITY_DOWN_10 -> data.set(DATA_PRIORITY, priority() - 10);
             case BTN_PRIORITY_UP_10 -> data.set(DATA_PRIORITY, priority() + 10);
+            case BTN_STOCK_DOWN, BTN_STOCK_UP, BTN_STOCK_DOWN_16, BTN_STOCK_UP_16 -> {
+                if (input) {
+                    return false;
+                }
+                int step = switch (id) {
+                    case BTN_STOCK_DOWN -> -1;
+                    case BTN_STOCK_UP -> 1;
+                    case BTN_STOCK_DOWN_16 -> -16;
+                    default -> 16;
+                };
+                int next = Math.max(0, Math.min(EndConfig.MAX_STOCK, stock() + step));
+                if (step == 16 && stock() == 0) {
+                    next = 16;
+                }
+                data.set(DATA_STOCK, next);
+            }
             default -> {
                 return false;
             }

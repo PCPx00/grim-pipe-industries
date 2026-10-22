@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.5.0 — New look, paint, stock limits, translations
+
+**New look**
+- Every pipe now has the slate casing of Grim Storage Industries with a glowing core in its own color: Item purple, Fluid blue, Energy red, Chemical green. The glow is full-bright, so it shows at night.
+- The **Omni pipe glows RGB**: a rainbow that flows along the pipe.
+- Straight runs are seamless; the core block only shows at corners, junctions and ends.
+- New end plates (gold ring = Input, violet ring = Output) and new item icons. Still baked into the chunk mesh: no per-frame cost.
+
+**Paint**
+- Right-click a pipe with a dye to paint it. Pipes of different colors never join, so lines can run side by side. Unpainted pipes join any color; the same dye again removes the paint.
+
+**Stock limits**
+- Output ends get a **stock limit**: keep at most that many of each item (or buckets of each fluid) in the block. The rest flows on to the next Output. Copied by the Imprint, shown in Jade/WTHIT.
+
+**Clearer screens**
+- Input ends: Redstone and Distribution are now labeled buttons that say their current setting, instead of item icons.
+- Long translated labels shrink to fit instead of running off the screen.
+
+**Translations**
+- Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.
+
+**Compatibility**
+- Now also checked on a real server with Powah, Industrial Foregoing and EnderIO, plus a scripted play session that builds and verifies a full sorting wall through real clicks and screens.
+
 ## 1.4.0 — Sorting, links, facades and polish
 
 **Control**

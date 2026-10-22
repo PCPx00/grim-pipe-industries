@@ -103,15 +103,15 @@ public class TagFilterScreen extends Screen {
         refreshPreview();
         int x = left + 10;
         g.drawString(font, title, x, top + 7, GuiStyle.TEXT_ACCENT, false);
-        g.drawString(font, Component.translatable("gui.grimpipes.tag_filter.sub"), x, top + 18, GuiStyle.TEXT_DIM, false);
+        GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.sub"), x, top + 18, W - 30, GuiStyle.TEXT_DIM);
         int y = top + 56;
         for (int i = 1; i <= 4; i++) {
             g.drawString(font, Component.translatable("gui.grimpipes.tag_filter.help" + i), x, y, GuiStyle.TEXT_ACCENT, false);
-            g.drawString(font, Component.translatable("gui.grimpipes.tag_filter.help" + i + ".desc"), x + 64, y, GuiStyle.TEXT, false);
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.help" + i + ".desc"), x + 64, y, W - 84, GuiStyle.TEXT);
             y += 10;
         }
         y += 4;
-        g.drawString(font, Component.translatable("gui.grimpipes.tag_filter.count", matchCount), x, y, GuiStyle.TEXT_DIM, false);
+        GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.count", matchCount), x, y, W - 20, GuiStyle.TEXT_DIM);
         y += 11;
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < preview.size(); i++) {

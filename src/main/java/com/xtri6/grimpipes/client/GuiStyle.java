@@ -153,6 +153,39 @@ public final class GuiStyle {
         g.drawString(font, text, cx - font.width(text) / 2, y, color, shadow);
     }
 
+    /**
+     * Centered text that never spills past maxWidth: longer labels (some translations) are scaled down to fit.
+     */
+    public static void fitCentered(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int cx, int y, int maxWidth,
+                                   int color) {
+        int w = font.width(text);
+        if (w <= maxWidth) {
+            g.drawString(font, text, cx - w / 2, y, color, false);
+            return;
+        }
+        float scale = maxWidth / (float) w;
+        g.pose().pushPose();
+        g.pose().translate(cx - maxWidth / 2f, y + (font.lineHeight * (1 - scale)) / 2f, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
+    }
+
+    /** Left-aligned version of {@link #fitCentered}. */
+    public static void fitLeft(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int x, int y, int maxWidth, int color) {
+        int w = font.width(text);
+        if (w <= maxWidth) {
+            g.drawString(font, text, x, y, color, false);
+            return;
+        }
+        float scale = maxWidth / (float) w;
+        g.pose().pushPose();
+        g.pose().translate(x, y + (font.lineHeight * (1 - scale)) / 2f, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
+    }
+
     /** Left edge of a centered 9-slot player inventory in a screen of this width. */
     public static int invX(int screenWidth) {
         return (screenWidth - 162) / 2;

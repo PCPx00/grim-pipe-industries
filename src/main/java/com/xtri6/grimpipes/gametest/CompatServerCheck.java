@@ -57,6 +57,11 @@ public final class CompatServerCheck {
             new Case("mekanism:basic_energy_cube", Kind.ENERGY),
             new Case("mekanism:energized_smelter", Kind.ENERGY),
             new Case("grimsoul:xp_tank", Kind.FLUID),
+            new Case("powah:energy_cell_basic", Kind.ENERGY),
+            new Case("industrialforegoing:block_placer", Kind.ITEM),
+            new Case("industrialforegoing:fluid_extractor", Kind.ENERGY),
+            new Case("enderio:fluid_tank", Kind.FLUID),
+            new Case("enderio:basic_capacitor_bank", Kind.ENERGY),
             new Case("minecraft:barrel", Kind.ITEM));
 
     private static final BlockPos BASE = new BlockPos(0, 150, 64);
@@ -163,8 +168,12 @@ public final class CompatServerCheck {
             in.swapCard(t.ordinal(), Direction.WEST, new ItemStack(Registration.UPGRADES.get(PipeTier.RESTLESS).get()));
             active.add(c);
         }
+        playtest = new PlaytestScenario(level, BASE.offset(-12, 0, 0));
+        playtest.build();
         ticks = 0;
     }
+
+    private static PlaytestScenario playtest;
 
     private static long stored(ServerLevel level, BlockPos pos, Kind kind) {
         long best = 0;
@@ -264,6 +273,9 @@ public final class CompatServerCheck {
             GrimPipes.LOGGER.info("[compat] ===== Grim Pipe Industries compatibility check =====");
             for (String line : report) {
                 GrimPipes.LOGGER.info("[compat] {}", line);
+            }
+            if (playtest != null) {
+                playtest.verify();
             }
             GrimPipes.LOGGER.info("[compat] loaded mods: {}", net.neoforged.fml.ModList.get().getMods().stream()
                     .map(m -> m.getModId() + " " + m.getVersion()).toList());

@@ -22,19 +22,19 @@
 
 ## Overview
 
-Grim Pipe Industries is a small, black-and-purple pipe mod that stays out of your way. Place a pipe, flip the end you want to pull from to **Input** with the **Reaper Wrench**, and you're done. Every pipe is the same clean size. You can stack several kinds into **one block**, so an item pipe, a fluid pipe and an energy pipe can all connect to **the same side** of one machine. Speed comes from cards you put **only in the Input end**, never in the pipes in between.
+Grim Pipe Industries is a small pipe mod that stays out of your way. Its pipes share the slate casing of [Grim Storage Industries](https://github.com/PCPx00/grim-storage-industries), with a glowing core in each pipe's own color that stays bright at night. The Omni pipe glows in shifting RGB. Place a pipe, flip the end you want to pull from to **Input** with the **Reaper Wrench**, and you're done. Every pipe is the same clean size. You can stack several kinds into **one block**, so an item pipe, a fluid pipe and an energy pipe can all connect to **the same side** of one machine. Speed comes from cards you put **only in the Input end**, never in the pipes in between.
 
 <p align="center"><img src="docs/gallery/02_factory_day.png" width="85%"></p>
 
 <p align="center"><img src="docs/gifs/h_pipes.gif" alt="Five Pipes" width="100%"></p>
 
-| Pipe | Moves |
-| --- | --- |
-| **Reaper Item Pipe** | Items, from any inventory (chests, machines, AE2, Refined Storage, Sophisticated Storage...) |
-| **Reaper Fluid Pipe** | Any fluid, from any tank |
-| **Reaper Energy Pipe** | Forge Energy (FE), from any generator or battery |
-| **Reaper Chemical Pipe** | Mekanism gases, infuse types, pigments and slurries (Mekanism optional) |
-| **Reaper Omni Pipe** | **All four** on a single pipe |
+| Pipe | Glow | Moves |
+| --- | --- | --- |
+| **Reaper Item Pipe** | Purple | Items, from any inventory (chests, machines, AE2, Refined Storage, Sophisticated Storage...) |
+| **Reaper Fluid Pipe** | Blue | Any fluid, from any tank |
+| **Reaper Energy Pipe** | Red | Forge Energy (FE), from any generator or battery |
+| **Reaper Chemical Pipe** | Green | Mekanism gases, infuse types, pigments and slurries (Mekanism optional) |
+| **Reaper Omni Pipe** | RGB | **All four** on a single pipe |
 
 Pipes store nothing, so nothing can get stuck, mixed or lost inside them. Items arrive instantly with no item entities to render. Outputs are served round-robin by default, so every machine on a line gets its share. Pipes that are moving something show a soft flowing glow, so you can see at a glance which lines are working.
 
@@ -45,6 +45,7 @@ Right-click a placed pipe with a different pipe and both share that block, each 
 - Every pipe uses the **same casing size**. Strands that share a block show as neat **colored bands** inside it, always in the same order. A bundle lines up perfectly with a single pipe next to it.
 - Each arm only shows the strands that actually go that way. Branch off the fluid strand and the rest of the bundle keeps going.
 - Sneak-click the face of a chest that already has a pipe in front of it, holding a second pipe, to add it there directly.
+- **Paint:** right-click a pipe with any dye. Pipes painted different colors never join, so two lines can run side by side without mixing. Unpainted pipes join any color; click again with the same dye to remove it.
 
 <p align="center"><img src="docs/gallery/03_macro_bundle.png" width="85%"></p>
 
@@ -74,6 +75,7 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 - **Priority:** higher numbers fill first; ends with the same priority share round-robin. Shift-click the buttons for ±10.
 - **Whitelist / Blacklist filter** for items and fluids, so one line can sort diamonds into one chest and everything else into another.
+- **Stock limit:** keep at most this many of each item (or buckets of each fluid) in that block, like "keep 64 coal in the furnace". The rest flows on to the next Output.
 
 **Sneak-click a pipe with an empty hand** to see every end of that block in one screen: each strand, each side, Input or Output, and its card. Click an end there to open its settings, right-click to switch it between Input and Output.
 
@@ -95,6 +97,7 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 - **Jade and WTHIT:** look at a pipe to see its strands, and the mode, card, filter, redstone and priority of the end you're looking at.
 - **JEI:** every item has an info page.
 - **Servers:** speeds come from the server's config, and the screens show the server's numbers, not your local ones.
+- **Languages:** English, Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.
 
 <p align="center"><img src="docs/gifs/h_tiers.gif" alt="Speed cards" width="100%"></p>
 
@@ -151,11 +154,14 @@ Checked on a real server with all of these loaded together, moving items, fluids
 | Applied Energistics 2 | ME Interface (items), Energy Acceptor (power in) |
 | Refined Storage 2 | Controller (power in) |
 | Mekanism 10.7 | Bin, Fluid Tank, Energy Cube, Energized Smelter, chemical tanks (Chemical and Omni pipes) |
+| Powah 6.2 | Energy Cell (power in and out) |
+| Industrial Foregoing 3.6 | Block Placer (items), Fluid Extractor (power) |
+| EnderIO 8.2 | Fluid Tank, Capacitor Bank (power in and out) |
 | Grim Soul Industries | XP Tank (Liquid Experience in and out) |
 
 Machines that only use power take it in but don't give it back, as expected. Mekanism energy cubes send power out of their own output face.
 
-Thermal, Industrial Foregoing, Powah and others use the same standard connections and are expected to work, but haven't been checked in-game yet.
+On the same server, a scripted play session builds a sorting wall the way a player does (placing pipes, wrench clicks, screens, tag filters, priority, a stock limit, the Imprint and two painted lines side by side) and checks that every item lands in the right chest.
 
 ## Building from source
 ```

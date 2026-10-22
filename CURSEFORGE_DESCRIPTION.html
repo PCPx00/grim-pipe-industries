@@ -2,14 +2,14 @@
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/badge_neoforge.gif" alt="NeoForge 1.21.1" width="240"> <img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/badge_pipes.gif" alt="5 pipes" width="240"> <img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/badge_tiers.gif" alt="5 speed tiers" width="240"> <img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/badge_lagfree.gif" alt="Lag free" width="240"></p>
 <p style="text-align: center;"><a href="https://www.curseforge.com/minecraft/mc-mods/grim-pipe-industries/files"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/b_download.gif" alt="Download" width="270"></a> <a href="https://github.com/PCPx00/grim-pipe-industries"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/b_github.gif" alt="Source code" width="270"></a> <a href="https://github.com/PCPx00/grim-pipe-industries/issues"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/b_issues.gif" alt="Report a bug" width="270"></a></p>
 <p style="text-align: center;"><strong>Items. Fluids. Energy. Chemicals. One clean pipe.</strong></p>
-<p><strong>Grim Pipe Industries</strong> is a small, black-and-purple pipe mod that stays out of your way. Place a pipe, flip the end you want to pull from to <strong>Input</strong> with the <strong>Reaper Wrench</strong>, and you're done. Every pipe is the same clean size. You can stack several kinds into <strong>one block</strong>, so an item pipe, a fluid pipe and an energy pipe can all connect to <strong>the same side</strong> of one machine. Speed comes from cards you put <strong>only in the Input end</strong>, never in the pipes in between. Built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a>.</p>
+<p><strong>Grim Pipe Industries</strong> is a small pipe mod that stays out of your way. Its pipes share the slate casing of Grim Storage Industries, with a glowing core in each pipe's own color that stays bright at night, and the Omni pipe glows in shifting RGB. Place a pipe, flip the end you want to pull from to <strong>Input</strong> with the <strong>Reaper Wrench</strong>, and you're done. Every pipe is the same clean size. You can stack several kinds into <strong>one block</strong>, so an item pipe, a fluid pipe and an energy pipe can all connect to <strong>the same side</strong> of one machine. Speed comes from cards you put <strong>only in the Input end</strong>, never in the pipes in between. Built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a>.</p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/showcase.gif" alt="Grim Pipe Industries in game" width="900"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_pipes.gif" alt="Five Pipes" width="900"></p>
-<p><strong>Reaper Item Pipe</strong><br>Moves items from any inventory: chests, machines, AE2, Refined Storage and more.</p>
-<p><strong>Reaper Fluid Pipe</strong><br>Moves any fluid from any tank.</p>
-<p><strong>Reaper Energy Pipe</strong><br>Moves Forge Energy (FE) from any generator or battery.</p>
-<p><strong>Reaper Chemical Pipe</strong><br>Moves Mekanism gases, infuse types, pigments and slurries. Only needed with Mekanism.</p>
-<p><strong>Reaper Omni Pipe</strong><br>Moves <strong>all four</strong> on a single pipe.</p>
+<p><strong>Reaper Item Pipe</strong> (purple)<br>Moves items from any inventory: chests, machines, AE2, Refined Storage and more.</p>
+<p><strong>Reaper Fluid Pipe</strong> (blue)<br>Moves any fluid from any tank.</p>
+<p><strong>Reaper Energy Pipe</strong> (red)<br>Moves Forge Energy (FE) from any generator or battery.</p>
+<p><strong>Reaper Chemical Pipe</strong> (green)<br>Moves Mekanism gases, infuse types, pigments and slurries. Only needed with Mekanism.</p>
+<p><strong>Reaper Omni Pipe</strong> (RGB)<br>Moves <strong>all four</strong> on a single pipe.</p>
 <p>Pipes store nothing, so nothing can get stuck, mixed or lost inside them. Items arrive instantly with no item entities to render, and outputs are served round-robin so every machine gets its share. Pipes that are moving something show a soft flowing glow.</p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_bundles.gif" alt="Stack them on one side" width="900"></p>
 <p>Right-click a placed pipe with a different pipe and both share that block, each as its own strand. A bundle can hold any mix of the five, and every strand connects to the <strong>same face</strong> of a chest or machine on its own. Pull drops out of a Virtualization Chamber and push power into it, both through one face.</p>
@@ -17,6 +17,7 @@
 <li>Every pipe uses the <strong>same casing size</strong>. Shared strands show as neat <strong>colored bands</strong>, always in the same order, so a bundle lines up perfectly with a single pipe.</li>
 <li>Each arm only shows the strands that actually go that way.</li>
 <li>Sneak-right-click the face of a chest that already has a pipe in front of it to add another strand there directly.</li>
+<li><strong>Paint:</strong> right-click a pipe with any dye. Different colors never join, so lines can run side by side. Unpainted pipes join any color.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/03_macro_bundle.png" alt="Bundle close-up" width="900"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_ends.gif" alt="Input ends and filters" width="900"></p>
@@ -37,7 +38,7 @@
 <li><strong>Distribution:</strong> <em>Round-robin</em>, <em>Nearest first</em> or <em>Random</em>.</li>
 <li><strong>Three styles:</strong> <em>Reaper</em>, <em>Vanilla</em> and <em>Dark</em>, switched from the corner button, the same as Grim Soul Industries.</li>
 </ul>
-<p><strong>Empty-hand right-click an Output end</strong> to set a <strong>priority</strong> (higher fills first, equal priorities share round-robin) and a <strong>Whitelist / Blacklist</strong> filter, so one line can sort items and fluids into the right chests.</p>
+<p><strong>Empty-hand right-click an Output end</strong> to set a <strong>priority</strong> (higher fills first, equal priorities share round-robin) a <strong>Whitelist / Blacklist</strong> filter, and a <strong>stock limit</strong> (keep at most this many of each item in that block), so one line can sort items and fluids into the right chests and keep machines topped up without flooding them.</p>
 <p><strong>Sneak-click a pipe with an empty hand</strong> to see every end of that block in one screen. Click an end there to open it, right-click to switch Input / Output.</p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/08_gui.png" alt="Input end screen" width="420"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_tools.gif" alt="Sorting and power tools" width="900"></p>
@@ -53,6 +54,7 @@
 <li><strong>Reaper Field Guide:</strong> a 10-page in-game book that teaches the whole mod.</li>
 <li><strong>Jade</strong> and <strong>WTHIT</strong> tooltips, and <strong>JEI</strong> info pages for every item.</li>
 <li>On servers, the screens show the <strong>server's</strong> speeds.</li>
+<li>Translated into Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_tiers.gif" alt="Speed cards" width="900"></p>
 <p>Speed cards use the Grim Soul Industries tiers and colors. Only <strong>Input ends</strong> need one, so a single card on the end that pulls runs a whole line of plain pipes at full speed. The card's color shows on the end plate. With Grim Soul Industries installed, a Grim Soul speed card also crafts the Soulforged card.</p>
@@ -82,7 +84,7 @@
 <li>Optional: <strong>Jade</strong> or <strong>WTHIT</strong>, <strong>JEI</strong>, <strong>Grim Soul Industries</strong>.</li>
 <li>Needed on <strong>both client and server</strong>.</li>
 </ul>
-<p>Works with anything that uses the standard NeoForge item, fluid and energy capabilities. Checked on a real server with <strong>Create, AE2, Refined Storage, Mekanism and Grim Soul Industries</strong> loaded together: items, fluids, energy and Liquid Experience go into and out of their storage and machines.</p>
+<p>Works with anything that uses the standard NeoForge item, fluid and energy capabilities. Checked on a real server with <strong>Create, AE2, Refined Storage, Mekanism, Powah, Industrial Foregoing, EnderIO and Grim Soul Industries</strong> loaded together: items, fluids, energy and Liquid Experience go into and out of their storage and machines. A scripted play session on the same server builds a full sorting wall through real clicks and screens and checks every item lands where it should.</p>
 <p><strong>Yes, you can use it in your modpack</strong> on CurseForge or Modrinth. A credit link back here is appreciated.</p>
 <p>Grim Pipe Industries was made for, and first shipped in, the <strong>Nine Craft</strong> modpack, alongside Grim Soul Industries. 💜</p>
 <p>Found a bug or have an idea? <a href="https://github.com/PCPx00/grim-pipe-industries/issues">Open an issue on GitHub</a>.</p>

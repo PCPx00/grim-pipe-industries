@@ -82,6 +82,7 @@ public class PipeItem extends BlockItem {
         }
         tooltip.add(Component.translatable("tooltip.grimpipes.pipe.bundle").withStyle(ChatFormatting.DARK_PURPLE));
         tooltip.add(Component.translatable("tooltip.grimpipes.pipe.cards").withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.translatable("tooltip.grimpipes.pipe.paint").withStyle(ChatFormatting.DARK_PURPLE));
         UpgradeItem.appendRates(PipeTier.HOLLOW, type, tooltip);
     }
 }

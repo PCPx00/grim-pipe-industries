@@ -107,6 +107,41 @@ public final class Endpoint {
         return cfg == null || cfg.accepts(stack);
     }
 
+    /**
+     * Output ends with a stock limit: how many more of this item the target may get before it holds the limit.
+     * Without a limit, the whole stack.
+     */
+    public int itemRoom(net.neoforged.neoforge.items.IItemHandler to, net.minecraft.world.item.ItemStack stack) {
+        EndConfig cfg = config();
+        if (cfg == null || cfg.stock() == 0) {
+            return stack.getCount();
+        }
+        long have = 0;
+        for (int s = 0; s < to.getSlots(); s++) {
+            net.minecraft.world.item.ItemStack in = to.getStackInSlot(s);
+            if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(in, stack)) {
+                have += in.getCount();
+            }
+        }
+        return (int) Math.max(0, Math.min(stack.getCount(), cfg.stock() - have));
+    }
+
+    /** Same as {@link #itemRoom} for fluids; the limit counts buckets (1000 mB). */
+    public int fluidRoom(net.neoforged.neoforge.fluids.capability.IFluidHandler to, net.neoforged.neoforge.fluids.FluidStack fluid) {
+        EndConfig cfg = config();
+        if (cfg == null || cfg.stock() == 0) {
+            return fluid.getAmount();
+        }
+        long have = 0;
+        for (int t = 0; t < to.getTanks(); t++) {
+            net.neoforged.neoforge.fluids.FluidStack in = to.getFluidInTank(t);
+            if (net.neoforged.neoforge.fluids.FluidStack.isSameFluidSameComponents(in, fluid)) {
+                have += in.getAmount();
+            }
+        }
+        return (int) Math.max(0, Math.min(fluid.getAmount(), cfg.stock() * 1000L - have));
+    }
+
     /** Output ends: whether this end's filter takes the fluid. */
     public boolean accepts(net.neoforged.neoforge.fluids.FluidStack fluid) {
         EndConfig cfg = config();

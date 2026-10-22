@@ -16,7 +16,7 @@ set "DETECTED_JAVA_HOME="
 for /f "tokens=2 delims==" %%i in ('java -XshowSettings:properties -version 2^>^&1 ^| findstr /c:"java.home"') do set "DETECTED_JAVA_HOME=%%i"
 for /f "tokens=*" %%a in ("%DETECTED_JAVA_HOME%") do set "DETECTED_JAVA_HOME=%%a"
 if not exist "%DETECTED_JAVA_HOME%\bin\java.exe" (
-  echo Could not work out where Java is installed. Send a screenshot of this window to Claude.
+  echo Could not work out where Java is installed. Install Java 21 (see BUILD_GUIDE.md) and try again.
   pause
   exit /b 1
 )
@@ -27,11 +27,11 @@ echo.
 call gradlew.bat build "-Dorg.gradle.java.home=%DETECTED_JAVA_HOME%"
 if errorlevel 1 (
   echo.
-  echo BUILD FAILED. Copy the error lines above and send them to Claude.
+  echo BUILD FAILED. The lines above say what went wrong. See BUILD_GUIDE.md, section "If something goes wrong".
   pause
   exit /b 1
 )
 echo.
-echo BUILD SUCCESSFUL. Opening the folder with your jar: grimpipes-1.4.0.jar
+echo BUILD SUCCESSFUL. Opening the folder with your jar: grimpipes-1.5.0.jar
 explorer "%~dp0build\libs"
 pause

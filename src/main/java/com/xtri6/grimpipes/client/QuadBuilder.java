@@ -21,6 +21,17 @@ final class QuadBuilder {
      */
     static void box(List<BakedQuad> out, TextureAtlasSprite sprite, float[] min, float[] max, Direction face,
                     int lengthAxis, int tint, float inflate) {
+        box(out, sprite, min, max, face, lengthAxis, tint, inflate, false);
+    }
+
+    /** Full-bright light value baked into glowing quads (block and sky light 15), unshaded. */
+    private static final int FULL_BRIGHT = 0x00F000F0;
+
+    /**
+     * @param glow draw at full brightness and without face shading, so it shows in the dark (the colored core).
+     */
+    static void box(List<BakedQuad> out, TextureAtlasSprite sprite, float[] min, float[] max, Direction face,
+                    int lengthAxis, int tint, float inflate, boolean glow) {
         float x0 = min[0] - inflate, y0 = min[1] - inflate, z0 = min[2] - inflate;
         float x1 = max[0] + inflate, y1 = max[1] + inflate, z1 = max[2] + inflate;
         float[][] v = switch (face) {
@@ -59,10 +70,10 @@ final class QuadBuilder {
             data[base + 3] = 0xFFFFFFFF;
             data[base + 4] = Float.floatToRawIntBits(sprite.getU(u));
             data[base + 5] = Float.floatToRawIntBits(sprite.getV(w));
-            data[base + 6] = 0;
+            data[base + 6] = glow ? FULL_BRIGHT : 0;
             data[base + 7] = packNormal(face);
         }
-        out.add(new BakedQuad(data, tint, face, sprite, true));
+        out.add(new BakedQuad(data, tint, face, sprite, !glow, false));
     }
 
     private static float norm(float value, float lo, float hi) {

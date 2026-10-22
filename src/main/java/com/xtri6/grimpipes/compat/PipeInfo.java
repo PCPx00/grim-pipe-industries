@@ -56,6 +56,7 @@ public final class PipeInfo {
         data.putString("GpRedstone", cfg.redstone().id());
         data.putString("GpDist", cfg.distribution().id());
         data.putInt("GpPriority", cfg.priority());
+        data.putInt("GpStock", cfg.stock());
     }
 
     /** Client side: the tooltip lines. */
@@ -66,9 +67,14 @@ public final class PipeInfo {
         }
         StringJoiner names = new StringJoiner(", ");
         for (PipeType t : be.types()) {
-            names.add(Component.translatable("item.grimpipes." + t.id() + "_pipe").getString().replace("Reaper ", ""));
+            names.add(Component.translatable("gui.grimpipes.type." + t.id()).getString());
         }
         out.add(Component.translatable("jade.grimpipes.strands", names.toString()).withStyle(ChatFormatting.GRAY));
+        if (be.key().paint() != 0) {
+            net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1);
+            out.add(Component.translatable("jade.grimpipes.paint", Component.translatable("color.minecraft." + dye.getName()))
+                    .withColor(dye.getTextColor()));
+        }
         if (be.hasSoulLink()) {
             out.add(Component.translatable("jade.grimpipes.linked").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
@@ -97,6 +103,9 @@ public final class PipeInfo {
             } else {
                 int p = data.getInt("GpPriority");
                 line.append(Component.translatable("gui.grimpipes.priority")).append(" " + (p > 0 ? "+" : "") + p);
+                if (data.getInt("GpStock") > 0) {
+                    line.append("  ").append(Component.translatable("jade.grimpipes.stock", data.getInt("GpStock")));
+                }
             }
             out.add(line.withStyle(ChatFormatting.GRAY));
         }

@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 public class GuideScreen extends Screen {
     private static final int W = 230;
     private static final int H = 200;
-    private static final int PAGES = 10;
+    private static final int PAGES = 11;
     private static int lastPage;
 
     private int page = lastPage;
@@ -26,6 +26,11 @@ public class GuideScreen extends Screen {
     private int top;
     private Button prev;
     private Button next;
+
+    /** Which page the book opens on next time. */
+    public static void openOnPage(int page) {
+        lastPage = Math.max(0, Math.min(PAGES - 1, page));
+    }
 
     public GuideScreen() {
         super(Component.translatable("item.grimpipes.field_guide"));
@@ -63,6 +68,7 @@ public class GuideScreen extends Screen {
             case 6 -> new ItemStack(Items.COMPARATOR);
             case 7 -> new ItemStack(Registration.IMPRINT.get());
             case 8 -> new ItemStack(Registration.SOUL_LINK.get());
+            case 10 -> new ItemStack(Items.PURPLE_DYE);
             default -> new ItemStack(Items.DEEPSLATE_TILES);
         };
     }

@@ -197,5 +197,7 @@
   "gui.grimpipes.type.fluid": "流体",
   "gui.grimpipes.type.energy": "能量",
   "gui.grimpipes.type.chemical": "化学品",
-  "gui.grimpipes.type.omni": "全能"
+  "gui.grimpipes.type.omni": "全能",
+  "gui.grimpipes.overview.cell_in": "入",
+  "gui.grimpipes.overview.cell_out": "出"
 }

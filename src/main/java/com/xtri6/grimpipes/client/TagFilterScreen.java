@@ -46,10 +46,8 @@ public class TagFilterScreen extends Screen {
         box.setHint(Component.literal("#c:ingots, @mekanism, *_log").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         addRenderableWidget(box);
         setInitialFocus(box);
-        addRenderableWidget(Button.builder(Component.translatable("gui.grimpipes.save"), b -> save())
-                .bounds(left + W - 70, top + H - 24, 60, 16).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(left + W - 134, top + H - 24, 60, 16).build());
+        addRenderableWidget(new GuiStyle.FitButton(left + W - 70, top + H - 24, 60, 16, Component.translatable("gui.grimpipes.save"), b -> save()));
+        addRenderableWidget(new GuiStyle.FitButton(left + W - 134, top + H - 24, 60, 16, Component.translatable("gui.cancel"), b -> onClose()));
         addRenderableWidget(GuiStyle.themeButton(left + W - 16, top + 5));
     }
 
@@ -102,7 +100,7 @@ public class TagFilterScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         refreshPreview();
         int x = left + 10;
-        g.drawString(font, title, x, top + 7, GuiStyle.TEXT_ACCENT, false);
+        GuiStyle.fitLeft(g, font, title, x, top + 7, W - 36, GuiStyle.TEXT_ACCENT);
         GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.sub"), x, top + 18, W - 30, GuiStyle.TEXT_DIM);
         int y = top + 56;
         for (int i = 1; i <= 4; i++) {

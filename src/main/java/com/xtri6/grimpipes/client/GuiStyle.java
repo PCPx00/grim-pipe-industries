@@ -171,6 +171,19 @@ public final class GuiStyle {
         g.pose().popPose();
     }
 
+    /** A vanilla button whose label shrinks to fit instead of scrolling (long translations). */
+    public static final class FitButton extends net.minecraft.client.gui.components.Button {
+        public FitButton(int x, int y, int width, int height, Component message, OnPress onPress) {
+            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+        }
+
+        @Override
+        public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {
+            int y = getY() + (getHeight() - font.lineHeight) / 2 + 1;
+            GuiStyle.fitCentered(g, font, getMessage(), getX() + getWidth() / 2, y, getWidth() - 6, color);
+        }
+    }
+
     /** Left-aligned version of {@link #fitCentered}. */
     public static void fitLeft(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int x, int y, int maxWidth, int color) {
         int w = font.width(text);

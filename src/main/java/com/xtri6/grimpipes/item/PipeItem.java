@@ -76,13 +76,13 @@ public class PipeItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.grimpipes." + type.id() + "_pipe").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes." + type.id() + "_pipe").withStyle(ChatFormatting.GRAY));
         if (type.carries(ResourceKind.CHEMICAL) && Chemicals.bridge() == null) {
-            tooltip.add(Component.translatable("tooltip.grimpipes.needs_mekanism").withStyle(ChatFormatting.DARK_GRAY));
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.needs_mekanism").withStyle(ChatFormatting.DARK_GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.grimpipes.pipe.bundle").withStyle(ChatFormatting.DARK_PURPLE));
-        tooltip.add(Component.translatable("tooltip.grimpipes.pipe.cards").withStyle(ChatFormatting.DARK_PURPLE));
-        tooltip.add(Component.translatable("tooltip.grimpipes.pipe.paint").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.pipe.bundle").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.pipe.cards").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.pipe.paint").withStyle(ChatFormatting.DARK_PURPLE));
         UpgradeItem.appendRates(PipeTier.HOLLOW, type, tooltip);
     }
 }

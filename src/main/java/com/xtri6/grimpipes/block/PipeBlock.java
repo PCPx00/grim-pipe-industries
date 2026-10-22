@@ -154,6 +154,19 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
 
     // ---- Drops / pick block ----
 
+    /** Breaking a Soul Linked pipe also clears the link on the other end, so it doesn't claim a partner that's gone. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PipeBlockEntity be
+                && be.soulLink() != null) {
+            BlockPos other = be.soulLink();
+            if (level.isLoaded(other) && level.getBlockEntity(other) instanceof PipeBlockEntity partner && pos.equals(partner.soulLink())) {
+                partner.setSoulLink(null);
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);

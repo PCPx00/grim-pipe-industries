@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.1 — Screen and text fixes
+
+Every screen was checked in all seven languages and all three styles, at Minecraft's smallest window size.
+
+- **Item tooltips wrap:** long tooltip lines (speed cards, the Imprint, pipes) ran off small screens. They now wrap.
+- **Nothing runs off the screens anymore:** titles, subtitles, labels, button text, speeds and the tier name shrink to fit or were shortened, in every language. The Omni pipe's four speed lines and long tier names no longer touch the panel edge.
+- **Shorter action-bar messages** that fit on a small screen ("Speed cards go in an Input end", "Pipe painted …", "already connected").
+- **Energy and chemical Output ends** no longer show a stock limit, which only works for items and fluids.
+- **Pipe overview:** the In/Out cells are translated, and the screen shows the pipe's paint color.
+- **Soul Link:** breaking one linked pipe now clears the link on the other one, so it no longer says it's linked to a pipe that's gone.
+- Clearer filter words in several languages (Allow / Block instead of Whitelist / Blacklist where those didn't fit).
+
 ## 1.5.0 — New look, paint, stock limits, translations
 
 **New look**

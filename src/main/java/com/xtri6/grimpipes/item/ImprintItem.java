@@ -115,10 +115,10 @@ public class ImprintItem extends Item {
         if (tag != null) {
             Component from = Component.translatable("item.grimpipes." + tag.getString("From") + "_pipe");
             Component kind = Component.translatable(tag.getBoolean("Input") ? "tooltip.grimpipes.imprint.input" : "tooltip.grimpipes.imprint.output");
-            tooltip.add(Component.translatable("tooltip.grimpipes.imprint.holds", kind, from).withStyle(ChatFormatting.LIGHT_PURPLE));
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.imprint.holds", kind, from).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
-        tooltip.add(Component.translatable("tooltip.grimpipes.imprint.1").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.imprint.2").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.imprint.3").withStyle(ChatFormatting.DARK_GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.imprint.1").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.imprint.2").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.imprint.3").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

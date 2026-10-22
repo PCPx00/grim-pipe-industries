@@ -33,11 +33,11 @@ public class WrenchItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.1").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.2").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.3").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.4").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.5").withStyle(ChatFormatting.DARK_PURPLE));
-        tooltip.add(Component.translatable("tooltip.grimpipes.wrench.6").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.1").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.2").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.3").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.4").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.5").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.6").withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

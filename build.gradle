@@ -115,6 +115,13 @@ neoForge {
             systemProperty 'grimpipes.smoke', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'smoke', '--width', '1280', '--height', '720'
         }
+        guiAudit {
+            client()
+            gameDirectory = project.file('run-smoke')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'grimpipes.guiaudit', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'smoke', '--width', '854', '--height', '480'
+        }
         // DEV-ONLY-SMOKE-END
 
         gameTestServer {

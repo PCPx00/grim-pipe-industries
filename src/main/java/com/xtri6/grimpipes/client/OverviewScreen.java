@@ -89,9 +89,9 @@ public class OverviewScreen extends Screen {
             return;
         }
         int x0 = left + 8;
-        g.drawString(font, title, x0, top + 7, GuiStyle.TEXT_ACCENT, false);
+        GuiStyle.fitLeft(g, font, title, x0, top + 7, WIDTH - 36, GuiStyle.TEXT_ACCENT);
         Component sub = Component.translatable("gui.grimpipes.overview.subtitle", pos.getX(), pos.getY(), pos.getZ());
-        g.drawString(font, sub, x0, top + 18, GuiStyle.TEXT_DIM, false);
+        GuiStyle.fitLeft(g, font, sub, x0, top + 18, WIDTH - 16, GuiStyle.TEXT_DIM);
         g.fill(x0, top + 29, left + WIDTH - 8, top + 30, GuiStyle.ACCENT);
 
         for (int i = 0; i < 6; i++) {
@@ -137,6 +137,11 @@ public class OverviewScreen extends Screen {
         if (be != null && be.facade() != null) {
             out.addAll(font.split(Component.translatable("gui.grimpipes.overview.facade", be.facade().getBlock().getName()), w));
         }
+        if (be != null && be.key().paint() != 0) {
+            net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1);
+            out.addAll(font.split(Component.translatable("jade.grimpipes.paint", Component.translatable("color.minecraft." + dye.getName()))
+                    .withColor(GuiStyle.TEXT_ACCENT), w));
+        }
         if (be != null && be.hasSoulLink()) {
             out.addAll(font.split(Component.translatable("gui.grimpipes.overview.linked").withColor(GuiStyle.TEXT_ACCENT), w));
         }
@@ -158,14 +163,14 @@ public class OverviewScreen extends Screen {
         if (arm != PipeKey.ARM_NONE) {
             g.fill(x + 3, y + 3, x + w - 3, y + h - 3, fill);
         }
-        String label = switch (arm) {
-            case PipeKey.ARM_INPUT -> "IN";
-            case PipeKey.ARM_OUTPUT -> "OUT";
-            case PipeKey.ARM_LINK -> "~";
-            default -> "";
+        Component label = switch (arm) {
+            case PipeKey.ARM_INPUT -> Component.translatable("gui.grimpipes.overview.cell_in");
+            case PipeKey.ARM_OUTPUT -> Component.translatable("gui.grimpipes.overview.cell_out");
+            case PipeKey.ARM_LINK -> Component.literal("~");
+            default -> null;
         };
-        if (!label.isEmpty()) {
-            GuiStyle.centered(g, font, label, x + w / 2, y + 6, 0xFFFFFFFF);
+        if (label != null) {
+            GuiStyle.fitCentered(g, font, label, x + w / 2, y + 6, w - 3, 0xFFFFFFFF);
         }
         if (arm == PipeKey.ARM_INPUT && tier > 0) {
             int c = 0xFF000000 | PipeTier.byIndex(tier).rgb();

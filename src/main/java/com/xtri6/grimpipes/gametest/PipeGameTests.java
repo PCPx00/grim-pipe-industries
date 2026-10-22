@@ -959,4 +959,28 @@ public final class PipeGameTests {
         h.assertTrue(copy.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).stock() == 42, "stock lost");
         h.succeed();
     }
+
+    /** Breaking one end of a Soul Link clears the other end too. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void breakingLinkedPipeClearsPartner(GameTestHelper h) {
+        PipeBlockEntity a = pipe(h, 1, 1, 0, PipeType.ITEM);
+        PipeBlockEntity b = pipe(h, 5, 1, 0, PipeType.ITEM);
+        a.setSoulLink(b.getBlockPos());
+        b.setSoulLink(a.getBlockPos());
+        h.setBlock(5, 1, 0, Blocks.AIR);
+        h.assertTrue(a.soulLink() == null, "the surviving pipe still points at the broken one");
+        h.succeed();
+    }
+
+    /** Energy and chemical Output ends have no stock limit (it only counts items and fluids). */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void stockButtonsOnlyForItemsAndFluids(GameTestHelper h) {
+        h.setBlock(0, 1, 0, Blocks.IRON_BLOCK);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ENERGY);
+        p.refreshConnections();
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var menu = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ENERGY, Direction.WEST);
+        h.assertFalse(menu.clickMenuButton(player, com.xtri6.grimpipes.menu.EndMenu.BTN_STOCK_UP), "energy output took a stock limit");
+        h.succeed();
+    }
 }

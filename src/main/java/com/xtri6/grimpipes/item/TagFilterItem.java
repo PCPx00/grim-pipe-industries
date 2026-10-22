@@ -193,15 +193,15 @@ public class TagFilterItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         String p = patterns(stack);
         if (p.isEmpty()) {
-            tooltip.add(Component.translatable("tooltip.grimpipes.tag_filter.empty").withStyle(ChatFormatting.GRAY));
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.tag_filter.empty").withStyle(ChatFormatting.GRAY));
         } else {
-            tooltip.add(Component.translatable("tooltip.grimpipes.tag_filter.matches").withStyle(ChatFormatting.GRAY));
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.tag_filter.matches").withStyle(ChatFormatting.GRAY));
             for (String rule : p.split("[,\\s]+")) {
                 if (!rule.isBlank()) {
-                    tooltip.add(Component.literal("  " + rule).withStyle(ChatFormatting.LIGHT_PURPLE));
+                    TooltipText.add(tooltip, Component.literal("  " + rule).withStyle(ChatFormatting.LIGHT_PURPLE));
                 }
             }
         }
-        tooltip.add(Component.translatable("tooltip.grimpipes.tag_filter.use").withStyle(ChatFormatting.DARK_PURPLE));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.tag_filter.use").withStyle(ChatFormatting.DARK_PURPLE));
     }
 }

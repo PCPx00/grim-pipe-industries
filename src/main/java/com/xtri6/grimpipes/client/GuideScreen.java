@@ -84,7 +84,7 @@ public class GuideScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         int x = left + 10;
         g.renderItem(icon(page), x, top + 6);
-        g.drawString(font, Component.translatable("guide.grimpipes." + page + ".title"), x + 20, top + 10, GuiStyle.TEXT_ACCENT, false);
+        GuiStyle.fitLeft(g, font, Component.translatable("guide.grimpipes." + page + ".title"), x + 20, top + 10, W - 56, GuiStyle.TEXT_ACCENT);
         g.fill(x, top + 26, left + W - 10, top + 27, GuiStyle.ACCENT);
         List<FormattedCharSequence> lines = font.split(Component.translatable("guide.grimpipes." + page + ".text"), W - 20);
         int y = top + 33;

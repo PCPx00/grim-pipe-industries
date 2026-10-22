@@ -52,13 +52,8 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         super.init();
         addRenderableWidget(GuiStyle.themeButton(leftPos + imageWidth - 16, topPos + 5));
         if (menu.showsFilter()) {
-            modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
-                        if (minecraft != null && minecraft.gameMode != null) {
-                            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, EndMenu.BTN_MODE);
-                        }
-                    })
-                    .bounds(leftPos + EndMenu.FILTER_X - 1, topPos + EndMenu.FILTER_Y + 56, 56, 14)
-                    .build());
+            modeButton = addRenderableWidget(new GuiStyle.FitButton(leftPos + EndMenu.FILTER_X - 1, topPos + EndMenu.FILTER_Y + 56, 56, 14,
+                    Component.empty(), b -> click(EndMenu.BTN_MODE)));
             updateMode();
         }
         if (menu.showsFilter()) {
@@ -73,17 +68,19 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         int rowY = topPos + EndMenu.CONTROLS_Y;
         if (menu.isInput()) {
             // Labeled buttons: what the setting is (label above) and its current value (on the button).
-            redstoneButton = addRenderableWidget(Button.builder(Component.empty(), b -> click(EndMenu.BTN_REDSTONE))
-                    .bounds(leftPos + 8, rowY, 78, 16).build());
-            distributionButton = addRenderableWidget(Button.builder(Component.empty(), b -> click(EndMenu.BTN_DISTRIBUTION))
-                    .bounds(leftPos + 90, rowY, 78, 16).build());
+            redstoneButton = addRenderableWidget(new GuiStyle.FitButton(leftPos + 8, rowY, 78, 16, Component.empty(),
+                    b -> click(EndMenu.BTN_REDSTONE)));
+            distributionButton = addRenderableWidget(new GuiStyle.FitButton(leftPos + 90, rowY, 78, 16, Component.empty(),
+                    b -> click(EndMenu.BTN_DISTRIBUTION)));
         } else {
-            addRenderableWidget(new TextButton(leftPos + 8, rowY, "-",
-                    b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_DOWN_16 : EndMenu.BTN_STOCK_DOWN),
-                    Component.translatable("gui.grimpipes.stock.down")));
-            addRenderableWidget(new TextButton(leftPos + 70, rowY, "+",
-                    b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_UP_16 : EndMenu.BTN_STOCK_UP),
-                    Component.translatable("gui.grimpipes.stock.up")));
+            if (menu.showsFilter()) { // stock limits count items and fluids only
+                addRenderableWidget(new TextButton(leftPos + 8, rowY, "-",
+                        b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_DOWN_16 : EndMenu.BTN_STOCK_DOWN),
+                        Component.translatable("gui.grimpipes.stock.down")));
+                addRenderableWidget(new TextButton(leftPos + 70, rowY, "+",
+                        b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_UP_16 : EndMenu.BTN_STOCK_UP),
+                        Component.translatable("gui.grimpipes.stock.up")));
+            }
             addRenderableWidget(new TextButton(leftPos + 10, topPos + EndMenu.CARD_Y, "-",
                     b -> click(hasShiftDown() ? EndMenu.BTN_PRIORITY_DOWN_10 : EndMenu.BTN_PRIORITY_DOWN),
                     Component.translatable("gui.grimpipes.priority.down")));
@@ -208,8 +205,10 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             g.fill(x - 1, y - 1, x + 29, y + 17, GuiStyle.SLOT_DARK_EDGE);
             g.fill(x, y, x + 28, y + 16, GuiStyle.SLOT_BG);
             int sy = topPos + EndMenu.CONTROLS_Y;
-            g.fill(leftPos + 25, sy - 1, leftPos + 69, sy + 17, GuiStyle.SLOT_DARK_EDGE);
-            g.fill(leftPos + 26, sy, leftPos + 68, sy + 16, GuiStyle.SLOT_BG);
+            if (menu.showsFilter()) {
+                g.fill(leftPos + 25, sy - 1, leftPos + 69, sy + 17, GuiStyle.SLOT_DARK_EDGE);
+                g.fill(leftPos + 26, sy, leftPos + 68, sy + 16, GuiStyle.SLOT_BG);
+            }
         }
     }
 
@@ -217,10 +216,10 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         // Line 1: pipe name (kept clear of the theme button). Line 2: which end this is.
         int maxTitle = imageWidth - titleLabelX - 20;
-        g.drawString(font, font.plainSubstrByWidth(title.getString(), maxTitle), titleLabelX, titleLabelY, GuiStyle.TEXT_ACCENT, false);
+        GuiStyle.fitLeft(g, font, title, titleLabelX, titleLabelY, maxTitle, GuiStyle.TEXT_ACCENT);
         Component subtitle = Component.translatable(menu.isInput() ? "gui.grimpipes.end.subtitle" : "gui.grimpipes.end.subtitle_out",
                 Component.translatable("side.grimpipes." + menu.side().getName()));
-        g.drawString(font, subtitle, titleLabelX, titleLabelY + 11, GuiStyle.TEXT_DIM, false);
+        GuiStyle.fitLeft(g, font, subtitle, titleLabelX, titleLabelY + 11, imageWidth - 16, GuiStyle.TEXT_DIM);
         g.fill(titleLabelX, titleLabelY + 22, imageWidth - 8, titleLabelY + 23, GuiStyle.ACCENT);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, GuiStyle.TEXT_DIM, false);
 
@@ -229,9 +228,12 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority"), 42, EndMenu.CARD_Y - 12, 80, GuiStyle.TEXT);
             int p = menu.priority();
             GuiStyle.centered(g, font, (p > 0 ? "+" : "") + p, 42, EndMenu.CARD_Y + 4, GuiStyle.TEXT_ACCENT);
-            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint1"), 42, EndMenu.CARD_Y + 24, 82, GuiStyle.TEXT_DIM);
-            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint2"), 42, EndMenu.CARD_Y + 34, 82, GuiStyle.TEXT_DIM);
-            // Stock limit row
+            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint1"), 46, EndMenu.CARD_Y + 24, 80, GuiStyle.TEXT_DIM);
+            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint2"), 46, EndMenu.CARD_Y + 34, 80, GuiStyle.TEXT_DIM);
+            // Stock limit row (items and fluids only)
+            if (!menu.showsFilter()) {
+                return;
+            }
             GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.stock"), 8, EndMenu.CONTROLS_Y - 10, 160, GuiStyle.TEXT);
             int stock = menu.stock();
             Component value = stock == 0 ? Component.translatable("gui.grimpipes.stock.off") : Component.literal(String.valueOf(stock));
@@ -258,12 +260,12 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         }
         GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.card"), leftCenter, EndMenu.CARD_Y - 12, 60, GuiStyle.TEXT);
         PipeTier tier = tier();
-        GuiStyle.centered(g, font, tier.displayName(), leftCenter, EndMenu.CARD_Y + 22, 0xFF000000 | tierTextColor(tier), false);
+        GuiStyle.fitCentered(g, font, tier.displayName(), 46, EndMenu.CARD_Y + 22, 82, 0xFF000000 | tierTextColor(tier));
 
         // Speeds this end runs at with the current card.
         int y = EndMenu.CARD_Y + 35;
         for (Component line : rates(menu.type(), tier)) {
-            GuiStyle.centered(g, font, line, leftCenter + 6, y, GuiStyle.TEXT_DIM, false);
+            GuiStyle.fitCentered(g, font, line, 46, y, 82, GuiStyle.TEXT_DIM); // left column runs from 5 to 87
             y += 9;
         }
 

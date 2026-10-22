@@ -40,26 +40,26 @@ public class UpgradeItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.grimpipes.upgrade").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.upgrade").withStyle(ChatFormatting.GRAY));
         appendRates(tier, null, tooltip);
     }
 
     /** Adds the tier's speeds; {@code only} limits it to the kinds one pipe type carries. */
     static void appendRates(PipeTier tier, @Nullable PipeType only, List<Component> tooltip) {
         try {
-            tooltip.add(Component.translatable("tooltip.grimpipes.rates", tier.displayName()).withStyle(ChatFormatting.DARK_GRAY));
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.rates", tier.displayName()).withStyle(ChatFormatting.DARK_GRAY));
             if (only == null || only.carries(ResourceKind.ITEM)) {
                 float perSecond = tier.itemsPerOperation() * 20f / tier.itemInterval();
-                tooltip.add(line("tooltip.grimpipes.rate.items", fmt(perSecond)));
+                TooltipText.add(tooltip, line("tooltip.grimpipes.rate.items", fmt(perSecond)));
             }
             if (only == null || only.carries(ResourceKind.FLUID)) {
-                tooltip.add(line("tooltip.grimpipes.rate.fluid", fmt(tier.fluidPerTick())));
+                TooltipText.add(tooltip, line("tooltip.grimpipes.rate.fluid", fmt(tier.fluidPerTick())));
             }
             if (only == null || only.carries(ResourceKind.ENERGY)) {
-                tooltip.add(line("tooltip.grimpipes.rate.energy", fmt(tier.energyPerTick())));
+                TooltipText.add(tooltip, line("tooltip.grimpipes.rate.energy", fmt(tier.energyPerTick())));
             }
             if ((only == null || only.carries(ResourceKind.CHEMICAL)) && Chemicals.bridge() != null) {
-                tooltip.add(line("tooltip.grimpipes.rate.chemical", fmt(tier.chemicalPerTick())));
+                TooltipText.add(tooltip, line("tooltip.grimpipes.rate.chemical", fmt(tier.chemicalPerTick())));
             }
         } catch (IllegalStateException configNotLoaded) {
             // Tooltips can be built before configs load (e.g. search tree); just skip the numbers.

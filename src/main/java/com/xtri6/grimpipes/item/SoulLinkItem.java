@@ -157,11 +157,11 @@ public class SoulLinkItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         GlobalPos pos = bound(stack);
         if (pos != null) {
-            tooltip.add(Component.translatable("tooltip.grimpipes.soul_link.bound", pos.pos().getX(), pos.pos().getY(), pos.pos().getZ())
+            TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.bound", pos.pos().getX(), pos.pos().getY(), pos.pos().getZ())
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
-        tooltip.add(Component.translatable("tooltip.grimpipes.soul_link.1").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.soul_link.2").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.grimpipes.soul_link.3").withStyle(ChatFormatting.DARK_GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.1").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.2").withStyle(ChatFormatting.GRAY));
+        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.3").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

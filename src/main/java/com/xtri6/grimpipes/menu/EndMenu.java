@@ -268,7 +268,7 @@ public class EndMenu extends AbstractContainerMenu {
             case BTN_PRIORITY_DOWN_10 -> data.set(DATA_PRIORITY, priority() - 10);
             case BTN_PRIORITY_UP_10 -> data.set(DATA_PRIORITY, priority() + 10);
             case BTN_STOCK_DOWN, BTN_STOCK_UP, BTN_STOCK_DOWN_16, BTN_STOCK_UP_16 -> {
-                if (input) {
+                if (input || !showFilter) {
                     return false;
                 }
                 int step = switch (id) {

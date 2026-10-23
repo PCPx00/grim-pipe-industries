@@ -9,7 +9,7 @@
     "description": {
       "translate": "advancement.grimpipes.full_spectrum.description"
     },
-    "frame": "challenge",
+    "frame": "goal",
     "show_toast": true,
     "announce_to_chat": true,
     "hidden": false

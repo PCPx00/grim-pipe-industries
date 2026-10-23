@@ -1,6 +1,7 @@
 package com.xtri6.grimpipes.compat;
 
 import com.xtri6.grimpipes.GrimPipes;
+import com.xtri6.grimpipes.Registration;
 import com.xtri6.grimpipes.block.PipeBlock;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 
@@ -30,6 +31,9 @@ public final class JadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Tooltip.INSTANCE, PipeBlock.class);
+        // One block covers every pipe type, so Jade would name them all after the block. Use the picked item's
+        // name instead, which already differs per type (Item Pipe, Fluid Pipe, ...).
+        registration.usePickedResult(Registration.PIPE.get());
     }
 
     enum EndData implements IServerDataProvider<BlockAccessor> {

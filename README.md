@@ -93,8 +93,9 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 - **Soul Link:** click one pipe, then another anywhere in the same dimension. Their networks become one, with no pipes in between. Both ends must be loaded (pipes never load chunks), and servers can set a maximum range. Sneak-click a linked pipe to break the link. The Soul Link isn't used up.
 - **Facades:** sneak-right-click a pipe with a plain full block to hide it inside that block. It keeps working; click it with the wrench to get the block back.
-- **Reaper Field Guide:** a 10-page in-game book that teaches the whole mod.
-- **Jade and WTHIT:** look at a pipe to see its strands, and the mode, card, filter, redstone and priority of the end you're looking at.
+- **Reaper Field Guide:** a 13-page in-game book that teaches the whole mod.
+- **Advancements:** a Grim Pipe Industries tab with five everyday and five legendary advancements, including the challenge Every Flow.
+- **Jade and WTHIT:** look at a pipe to see its strands, and the mode, card, filter, redstone and priority of the end you're looking at. Jade names each pipe by its type.
 - **JEI:** every item has an info page.
 - **Servers:** speeds come from the server's config, and the screens show the server's numbers, not your local ones.
 - **Languages:** English, Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.

@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "Exigente",
   "advancement.grimpipes.tag_filter.description": "Consigue un Filtro de etiquetas Reaper.",
   "advancement.grimpipes.field_guide.title": "Leer el manual",
-  "advancement.grimpipes.field_guide.description": "Consigue la Guía de campo Reaper."
+  "advancement.grimpipes.field_guide.description": "Consigue la Guía de campo Reaper.",
+  "guide.grimpipes.11.title": "Logros",
+  "guide.grimpipes.11.text": "Síguelos en la pantalla de logros, en la pestaña Grim Pipe Industries.\n\nCotidianos: Primera conexión, Manos a la obra, Copión, Exigente, Leer el manual.\n\nLegendarios: Espectro completo, Forjado en alma, Ligado al espectro, Atado al alma. Todo fluye es el reto más difícil: ten los cinco tipos de tubería a la vez.",
+  "guide.grimpipes.12.title": "Mirar tuberías",
+  "guide.grimpipes.12.text": "Con Jade o WTHIT instalados, mira una tubería para ver sus canales, su color, si está enlazada con Soul Link y los ajustes del extremo que miras.\n\nEl nombre muestra el tipo de tubería, así sabes siempre cuál estás mirando."
 }

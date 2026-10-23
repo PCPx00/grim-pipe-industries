@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "Difficile",
   "advancement.grimpipes.tag_filter.description": "Obtenez un Filtre à tags Reaper.",
   "advancement.grimpipes.field_guide.title": "Lire le mode d'emploi",
-  "advancement.grimpipes.field_guide.description": "Obtenez le Guide de terrain Reaper."
+  "advancement.grimpipes.field_guide.description": "Obtenez le Guide de terrain Reaper.",
+  "guide.grimpipes.11.title": "Progrès",
+  "guide.grimpipes.11.text": "Suivez-les dans l'écran des progrès, dans l'onglet Grim Pipe Industries.\n\nQuotidiens : Première connexion, Mise en main, Copie conforme, Difficile, Lire le mode d'emploi.\n\nLégendaires : Spectre complet, Forgé dans l'âme, Lié au spectre, Lié à l'âme. Flux total est le défi le plus dur : ayez les cinq types de tuyaux en même temps.",
+  "guide.grimpipes.12.title": "Regarder les tuyaux",
+  "guide.grimpipes.12.text": "Avec Jade ou WTHIT, regardez un tuyau pour voir ses filaments, sa couleur, s'il est lié par Soul Link et les réglages de l'extrémité visée.\n\nLe nom indique le type de tuyau, vous savez donc toujours lequel vous regardez."
 }

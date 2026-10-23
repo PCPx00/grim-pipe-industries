@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 public class GuideScreen extends Screen {
     private static final int W = 230;
     private static final int H = 200;
-    private static final int PAGES = 11;
+    private static final int PAGES = 13;
     private static int lastPage;
 
     private int page = lastPage;
@@ -69,6 +69,8 @@ public class GuideScreen extends Screen {
             case 7 -> new ItemStack(Registration.IMPRINT.get());
             case 8 -> new ItemStack(Registration.SOUL_LINK.get());
             case 10 -> new ItemStack(Items.PURPLE_DYE);
+            case 11 -> new ItemStack(Items.NETHER_STAR);
+            case 12 -> new ItemStack(Items.SPYGLASS);
             default -> new ItemStack(Items.DEEPSLATE_TILES);
         };
     }

@@ -4,6 +4,12 @@
 
 Every screen was checked in all seven languages and all three styles, at Minecraft's smallest window size.
 
+**New**
+- **Advancements:** a Grim Pipe Industries tab with ten advancements. Five everyday ones (First Connection, Hands On, Copy Cat, Picky Eater, Read the Manual) and five legendary ones (Full Spectrum, Soulforged, Wraithbound, Soul Tied, and the challenge Every Flow: hold all five pipe types at once).
+- **Field guide:** two new pages, Advancements and Looking at Pipes, for 13 pages in total.
+- **Smoother glows:** the core glow now flows as a continuous wave instead of flickering, and the RGB Omni pipe's rainbow flows smoothly along the pipe.
+- **Jade names:** Jade shows the real pipe name (Item Pipe, Fluid Pipe, and so on) instead of "Reaper Pipe".
+
 - **Item tooltips wrap:** long tooltip lines (speed cards, the Imprint, pipes) ran off small screens. They now wrap.
 - **Nothing runs off the screens anymore:** titles, subtitles, labels, button text, speeds and the tier name shrink to fit or were shortened, in every language. The Omni pipe's four speed lines and long tier names no longer touch the panel edge.
 - **Shorter action-bar messages** that fit on a small screen ("Speed cards go in an Input end", "Pipe painted …", "already connected").

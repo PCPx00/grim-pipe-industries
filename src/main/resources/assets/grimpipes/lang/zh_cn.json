@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "挑食",
   "advancement.grimpipes.tag_filter.description": "获得一个收割者标签过滤器。",
   "advancement.grimpipes.field_guide.title": "阅读手册",
-  "advancement.grimpipes.field_guide.description": "获得收割者野外指南。"
+  "advancement.grimpipes.field_guide.description": "获得收割者野外指南。",
+  "guide.grimpipes.11.title": "成就",
+  "guide.grimpipes.11.text": "在成就界面的收割者工业标签页中查看进度。\n\n日常：初次连接、动手试试、照猫画虎、挑食、阅读手册。\n\n传说：全光谱、灵魂锻造、幽灵缚、灵魂相系。万流归一是最难的挑战：同时持有全部五种管道。",
+  "guide.grimpipes.12.title": "查看管道",
+  "guide.grimpipes.12.text": "安装 Jade 或 WTHIT 后，看向管道可以看到它的管线、颜色、是否通过灵魂链接，以及你所看的端口的设置。\n\n名称会显示管道类型，所以你总能知道自己在看哪一根。"
 }

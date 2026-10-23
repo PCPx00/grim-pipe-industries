@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "Придирчивый",
   "advancement.grimpipes.tag_filter.description": "Получите Фильтр тегов Reaper.",
   "advancement.grimpipes.field_guide.title": "Читаем инструкцию",
-  "advancement.grimpipes.field_guide.description": "Получите Справочник Reaper."
+  "advancement.grimpipes.field_guide.description": "Получите Справочник Reaper.",
+  "guide.grimpipes.11.title": "Достижения",
+  "guide.grimpipes.11.text": "Следите за ними на экране достижений, во вкладке Grim Pipe Industries.\n\nОбычные: Первое соединение, За дело, Копировщик, Придирчивый, Читаем инструкцию.\n\nЛегендарные: Полный спектр, Закалённый душой, Связанный призраком, Связанный душой. «Всё течёт» — самое трудное испытание: держите все пять типов труб одновременно.",
+  "guide.grimpipes.12.title": "Осмотр труб",
+  "guide.grimpipes.12.text": "С Jade или WTHIT наведите взгляд на трубу, чтобы увидеть её каналы, цвет, связь через Soul Link и настройки конца, на который смотрите.\n\nИмя показывает тип трубы, так что вы всегда знаете, какую смотрите."
 }

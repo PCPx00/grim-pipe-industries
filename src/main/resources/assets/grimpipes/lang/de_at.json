@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "Wählerisch",
   "advancement.grimpipes.tag_filter.description": "Erhalte einen Reaper-Tag-Filter.",
   "advancement.grimpipes.field_guide.title": "Bedienungsanleitung",
-  "advancement.grimpipes.field_guide.description": "Erhalte das Reaper-Handbuch."
+  "advancement.grimpipes.field_guide.description": "Erhalte das Reaper-Handbuch.",
+  "guide.grimpipes.11.title": "Fortschritte",
+  "guide.grimpipes.11.text": "Verfolge sie im Fortschritts-Bildschirm unter dem Reiter Grim Pipe Industries.\n\nAlltägliche: Erste Verbindung, Hand anlegen, Kopiervorlage, Wählerisch, Bedienungsanleitung.\n\nLegendäre: Volles Spektrum, Seelengeschmiedet, Wraithgebunden, Seelenverbunden. Jeder Fluss ist die schwerste Herausforderung: halte alle fünf Rohrtypen gleichzeitig.",
+  "guide.grimpipes.12.title": "Rohre ansehen",
+  "guide.grimpipes.12.text": "Mit Jade oder WTHIT zeigt ein angeschautes Rohr seine Stränge, die Farbe, ob es per Soul Link verbunden ist, und die Einstellungen des angeschauten Endes.\n\nDer Name zeigt den Rohrtyp, so weißt du immer, welches Rohr du ansiehst."
 }

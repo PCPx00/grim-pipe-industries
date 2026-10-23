@@ -231,5 +231,9 @@
   "advancement.grimpipes.tag_filter.title": "Picky Eater",
   "advancement.grimpipes.tag_filter.description": "Get a Reaper Tag Filter.",
   "advancement.grimpipes.field_guide.title": "Read the Manual",
-  "advancement.grimpipes.field_guide.description": "Get the Reaper Field Guide."
+  "advancement.grimpipes.field_guide.description": "Get the Reaper Field Guide.",
+  "guide.grimpipes.11.title": "Advancements",
+  "guide.grimpipes.11.text": "Track them on the advancements screen, under the Grim Pipe Industries tab.\n\nEveryday: First Connection, Hands On, Copy Cat, Picky Eater, Read the Manual.\n\nLegendary: Full Spectrum, Soulforged, Wraithbound, Soul Tied. Every Flow is the hardest challenge: hold all five pipe types at once.",
+  "guide.grimpipes.12.title": "Looking at Pipes",
+  "guide.grimpipes.12.text": "With Jade or WTHIT installed, look at a pipe to see its strands, its paint color, whether it's Soul Linked and the settings of the end you're looking at.\n\nThe name shows the pipe type, so you always know which one you're looking at."
 }

@@ -221,5 +221,9 @@
   "advancement.grimpipes.tag_filter.title": "Exigente",
   "advancement.grimpipes.tag_filter.description": "Consiga um Filtro de etiquetas Reaper.",
   "advancement.grimpipes.field_guide.title": "Ler o manual",
-  "advancement.grimpipes.field_guide.description": "Consiga o Guia de campo Reaper."
+  "advancement.grimpipes.field_guide.description": "Consiga o Guia de campo Reaper.",
+  "guide.grimpipes.11.title": "Conquistas",
+  "guide.grimpipes.11.text": "Acompanhe na tela de conquistas, na aba Grim Pipe Industries.\n\nCotidianas: Primeira conexão, Mãos à obra, Cópia fiel, Exigente, Ler o manual.\n\nLendárias: Espectro completo, Forjado na alma, Ligado ao espectro, Atado à alma. Todo fluxo é o desafio mais difícil: tenha os cinco tipos de cano ao mesmo tempo.",
+  "guide.grimpipes.12.title": "Olhando para os canos",
+  "guide.grimpipes.12.text": "Com Jade ou WTHIT instalados, olhe para um cano para ver seus canais, sua cor, se está ligado por Soul Link e as configurações da ponta que você olha.\n\nO nome mostra o tipo do cano, assim você sempre sabe qual está olhando."
 }

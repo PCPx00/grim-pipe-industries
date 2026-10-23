@@ -1,0 +1,55 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:omni_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.every_flow.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.every_flow.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_items": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:item_pipe"
+            ]
+          },
+          {
+            "items": [
+              "grimpipes:fluid_pipe"
+            ]
+          },
+          {
+            "items": [
+              "grimpipes:energy_pipe"
+            ]
+          },
+          {
+            "items": [
+              "grimpipes:chemical_pipe"
+            ]
+          },
+          {
+            "items": [
+              "grimpipes:omni_pipe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

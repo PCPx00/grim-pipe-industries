@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:reaper_wrench"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.root.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

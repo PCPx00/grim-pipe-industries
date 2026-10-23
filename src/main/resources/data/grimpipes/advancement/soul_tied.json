@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:soul_link"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.soul_tied.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.soul_tied.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_items": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:soul_link"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

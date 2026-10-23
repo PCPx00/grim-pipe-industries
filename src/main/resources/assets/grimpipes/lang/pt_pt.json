@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "Química",
   "gui.grimpipes.type.omni": "Omni",
   "gui.grimpipes.overview.cell_in": "ENT",
-  "gui.grimpipes.overview.cell_out": "SAÍ"
+  "gui.grimpipes.overview.cell_out": "SAÍ",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Mova coisas do jeito Reaper.",
+  "advancement.grimpipes.every_flow.title": "Todo fluxo",
+  "advancement.grimpipes.every_flow.description": "Tenha os cinco tipos de cano no inventário ao mesmo tempo.",
+  "advancement.grimpipes.full_spectrum.title": "Espectro completo",
+  "advancement.grimpipes.full_spectrum.description": "Consiga um Cano Omni, que carrega tudo em um só canal.",
+  "advancement.grimpipes.soulforged.title": "Forjado na alma",
+  "advancement.grimpipes.soulforged.description": "Consiga uma Melhoria de cano Soulforged.",
+  "advancement.grimpipes.wraithbound.title": "Ligado ao espectro",
+  "advancement.grimpipes.wraithbound.description": "Consiga uma Melhoria de cano Wraithbound.",
+  "advancement.grimpipes.soul_tied.title": "Atado à alma",
+  "advancement.grimpipes.soul_tied.description": "Consiga um Soul Link."
 }

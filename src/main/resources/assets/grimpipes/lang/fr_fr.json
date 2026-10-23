@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "Chimique",
   "gui.grimpipes.type.omni": "Omni",
   "gui.grimpipes.overview.cell_in": "ENT",
-  "gui.grimpipes.overview.cell_out": "SOR"
+  "gui.grimpipes.overview.cell_out": "SOR",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Déplacez les choses à la manière Reaper.",
+  "advancement.grimpipes.every_flow.title": "Flux total",
+  "advancement.grimpipes.every_flow.description": "Ayez les cinq types de tuyaux dans l'inventaire en même temps.",
+  "advancement.grimpipes.full_spectrum.title": "Spectre complet",
+  "advancement.grimpipes.full_spectrum.description": "Obtenez un Tuyau Omni, qui transporte tout sur un seul canal.",
+  "advancement.grimpipes.soulforged.title": "Forgé dans l'âme",
+  "advancement.grimpipes.soulforged.description": "Obtenez une Amélioration de tuyau Soulforged.",
+  "advancement.grimpipes.wraithbound.title": "Lié au spectre",
+  "advancement.grimpipes.wraithbound.description": "Obtenez une Amélioration de tuyau Wraithbound.",
+  "advancement.grimpipes.soul_tied.title": "Lié à l'âme",
+  "advancement.grimpipes.soul_tied.description": "Obtenez un Soul Link."
 }

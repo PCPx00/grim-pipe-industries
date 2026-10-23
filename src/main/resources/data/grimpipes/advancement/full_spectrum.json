@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:omni_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.full_spectrum.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.full_spectrum.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_items": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:omni_pipe"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 300
+  }
+}

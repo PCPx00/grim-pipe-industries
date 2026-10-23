@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "Chemie",
   "gui.grimpipes.type.omni": "Omni",
   "gui.grimpipes.overview.cell_in": "EIN",
-  "gui.grimpipes.overview.cell_out": "AUS"
+  "gui.grimpipes.overview.cell_out": "AUS",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Bewege Dinge auf die Reaper-Art.",
+  "advancement.grimpipes.every_flow.title": "Jeder Fluss",
+  "advancement.grimpipes.every_flow.description": "Trage alle fünf Rohrtypen gleichzeitig im Inventar.",
+  "advancement.grimpipes.full_spectrum.title": "Volles Spektrum",
+  "advancement.grimpipes.full_spectrum.description": "Erhalte ein Reaper-Omnirohr, das alles auf einem Strang führt.",
+  "advancement.grimpipes.soulforged.title": "Seelengeschmiedet",
+  "advancement.grimpipes.soulforged.description": "Erhalte ein Rohr-Upgrade Soulforged.",
+  "advancement.grimpipes.wraithbound.title": "Wraithgebunden",
+  "advancement.grimpipes.wraithbound.description": "Erhalte ein Rohr-Upgrade Wraithbound.",
+  "advancement.grimpipes.soul_tied.title": "Seelenverbunden",
+  "advancement.grimpipes.soul_tied.description": "Erhalte einen Soul Link."
 }

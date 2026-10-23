@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "Химия",
   "gui.grimpipes.type.omni": "Омни",
   "gui.grimpipes.overview.cell_in": "ВХ",
-  "gui.grimpipes.overview.cell_out": "ВЫХ"
+  "gui.grimpipes.overview.cell_out": "ВЫХ",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Перемещайте вещи по-Reaper'овски.",
+  "advancement.grimpipes.every_flow.title": "Всё течёт",
+  "advancement.grimpipes.every_flow.description": "Держите в инвентаре все пять типов труб одновременно.",
+  "advancement.grimpipes.full_spectrum.title": "Полный спектр",
+  "advancement.grimpipes.full_spectrum.description": "Получите Омни-трубу, которая несёт всё по одному каналу.",
+  "advancement.grimpipes.soulforged.title": "Закалённый душой",
+  "advancement.grimpipes.soulforged.description": "Получите Улучшение трубы Soulforged.",
+  "advancement.grimpipes.wraithbound.title": "Связанный призраком",
+  "advancement.grimpipes.wraithbound.description": "Получите Улучшение трубы Wraithbound.",
+  "advancement.grimpipes.soul_tied.title": "Связанный душой",
+  "advancement.grimpipes.soul_tied.description": "Получите Soul Link."
 }

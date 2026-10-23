@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "Química",
   "gui.grimpipes.type.omni": "Omni",
   "gui.grimpipes.overview.cell_in": "ENT",
-  "gui.grimpipes.overview.cell_out": "SAL"
+  "gui.grimpipes.overview.cell_out": "SAL",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Mueve cosas al estilo Reaper.",
+  "advancement.grimpipes.every_flow.title": "Todo fluye",
+  "advancement.grimpipes.every_flow.description": "Ten los cinco tipos de tubería en el inventario a la vez.",
+  "advancement.grimpipes.full_spectrum.title": "Espectro completo",
+  "advancement.grimpipes.full_spectrum.description": "Consigue una Tubería Omni, la que lleva todo en un solo canal.",
+  "advancement.grimpipes.soulforged.title": "Forjado en alma",
+  "advancement.grimpipes.soulforged.description": "Consigue una Mejora de tubería Soulforged.",
+  "advancement.grimpipes.wraithbound.title": "Ligado al espectro",
+  "advancement.grimpipes.wraithbound.description": "Consigue una Mejora de tubería Wraithbound.",
+  "advancement.grimpipes.soul_tied.title": "Atado al alma",
+  "advancement.grimpipes.soul_tied.description": "Consigue un Soul Link."
 }

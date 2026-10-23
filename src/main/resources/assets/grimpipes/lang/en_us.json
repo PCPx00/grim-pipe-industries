@@ -209,5 +209,17 @@
   "gui.grimpipes.type.chemical": "Chemical",
   "gui.grimpipes.type.omni": "Omni",
   "gui.grimpipes.overview.cell_in": "IN",
-  "gui.grimpipes.overview.cell_out": "OUT"
+  "gui.grimpipes.overview.cell_out": "OUT",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "Move things the Reaper way.",
+  "advancement.grimpipes.every_flow.title": "Every Flow",
+  "advancement.grimpipes.every_flow.description": "Hold all five pipe types in your inventory at once.",
+  "advancement.grimpipes.full_spectrum.title": "Full Spectrum",
+  "advancement.grimpipes.full_spectrum.description": "Get an Omni Pipe, the one that carries everything on one strand.",
+  "advancement.grimpipes.soulforged.title": "Soulforged",
+  "advancement.grimpipes.soulforged.description": "Get a Soulforged Pipe Upgrade.",
+  "advancement.grimpipes.wraithbound.title": "Wraithbound",
+  "advancement.grimpipes.wraithbound.description": "Get a Wraithbound Pipe Upgrade.",
+  "advancement.grimpipes.soul_tied.title": "Soul Tied",
+  "advancement.grimpipes.soul_tied.description": "Get a Soul Link."
 }

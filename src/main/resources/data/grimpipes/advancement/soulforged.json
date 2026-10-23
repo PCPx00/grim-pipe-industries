@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:soulforged_upgrade"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.soulforged.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.soulforged.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_items": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:soulforged_upgrade"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 300
+  }
+}

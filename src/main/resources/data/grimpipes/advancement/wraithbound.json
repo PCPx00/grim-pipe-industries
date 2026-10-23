@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:wraithbound_upgrade"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.wraithbound.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.wraithbound.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_items": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:wraithbound_upgrade"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 300
+  }
+}

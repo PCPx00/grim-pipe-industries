@@ -199,5 +199,17 @@
   "gui.grimpipes.type.chemical": "化学品",
   "gui.grimpipes.type.omni": "全能",
   "gui.grimpipes.overview.cell_in": "入",
-  "gui.grimpipes.overview.cell_out": "出"
+  "gui.grimpipes.overview.cell_out": "出",
+  "advancement.grimpipes.root.title": "Grim Pipe Industries",
+  "advancement.grimpipes.root.description": "以收割者的方式搬运万物。",
+  "advancement.grimpipes.every_flow.title": "万流归一",
+  "advancement.grimpipes.every_flow.description": "同时在背包中持有全部五种管道。",
+  "advancement.grimpipes.full_spectrum.title": "全光谱",
+  "advancement.grimpipes.full_spectrum.description": "获得全能管道，一条管道输送一切。",
+  "advancement.grimpipes.soulforged.title": "灵魂锻造",
+  "advancement.grimpipes.soulforged.description": "获得 Soulforged 管道升级。",
+  "advancement.grimpipes.wraithbound.title": "幽灵缚",
+  "advancement.grimpipes.wraithbound.description": "获得 Wraithbound 管道升级。",
+  "advancement.grimpipes.soul_tied.title": "灵魂相系",
+  "advancement.grimpipes.soul_tied.description": "获得灵魂链接。"
 }

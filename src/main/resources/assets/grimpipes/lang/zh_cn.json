@@ -211,5 +211,15 @@
   "advancement.grimpipes.wraithbound.title": "幽灵缚",
   "advancement.grimpipes.wraithbound.description": "获得 Wraithbound 管道升级。",
   "advancement.grimpipes.soul_tied.title": "灵魂相系",
-  "advancement.grimpipes.soul_tied.description": "获得灵魂链接。"
+  "advancement.grimpipes.soul_tied.description": "获得灵魂链接。",
+  "advancement.grimpipes.first_pipe.title": "初次连接",
+  "advancement.grimpipes.first_pipe.description": "获得你的第一根收割者物品管道。",
+  "advancement.grimpipes.wrench.title": "动手试试",
+  "advancement.grimpipes.wrench.description": "获得一把收割者扳手。",
+  "advancement.grimpipes.imprint.title": "照猫画虎",
+  "advancement.grimpipes.imprint.description": "获得一个收割者印记。",
+  "advancement.grimpipes.tag_filter.title": "挑食",
+  "advancement.grimpipes.tag_filter.description": "获得一个收割者标签过滤器。",
+  "advancement.grimpipes.field_guide.title": "阅读手册",
+  "advancement.grimpipes.field_guide.description": "获得收割者野外指南。"
 }

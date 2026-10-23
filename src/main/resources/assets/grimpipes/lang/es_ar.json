@@ -211,5 +211,15 @@
   "advancement.grimpipes.wraithbound.title": "Ligado al espectro",
   "advancement.grimpipes.wraithbound.description": "Consigue una Mejora de tubería Wraithbound.",
   "advancement.grimpipes.soul_tied.title": "Atado al alma",
-  "advancement.grimpipes.soul_tied.description": "Consigue un Soul Link."
+  "advancement.grimpipes.soul_tied.description": "Consigue un Soul Link.",
+  "advancement.grimpipes.first_pipe.title": "Primera conexión",
+  "advancement.grimpipes.first_pipe.description": "Consigue tu primera Tubería de objetos Reaper.",
+  "advancement.grimpipes.wrench.title": "Manos a la obra",
+  "advancement.grimpipes.wrench.description": "Consigue una Llave Reaper.",
+  "advancement.grimpipes.imprint.title": "Copión",
+  "advancement.grimpipes.imprint.description": "Consigue una Impronta Reaper.",
+  "advancement.grimpipes.tag_filter.title": "Exigente",
+  "advancement.grimpipes.tag_filter.description": "Consigue un Filtro de etiquetas Reaper.",
+  "advancement.grimpipes.field_guide.title": "Leer el manual",
+  "advancement.grimpipes.field_guide.description": "Consigue la Guía de campo Reaper."
 }

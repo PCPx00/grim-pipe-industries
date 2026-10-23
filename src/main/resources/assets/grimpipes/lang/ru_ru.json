@@ -211,5 +211,15 @@
   "advancement.grimpipes.wraithbound.title": "Связанный призраком",
   "advancement.grimpipes.wraithbound.description": "Получите Улучшение трубы Wraithbound.",
   "advancement.grimpipes.soul_tied.title": "Связанный душой",
-  "advancement.grimpipes.soul_tied.description": "Получите Soul Link."
+  "advancement.grimpipes.soul_tied.description": "Получите Soul Link.",
+  "advancement.grimpipes.first_pipe.title": "Первое соединение",
+  "advancement.grimpipes.first_pipe.description": "Получите первую трубу предметов Reaper.",
+  "advancement.grimpipes.wrench.title": "За дело",
+  "advancement.grimpipes.wrench.description": "Получите Ключ Reaper.",
+  "advancement.grimpipes.imprint.title": "Копировщик",
+  "advancement.grimpipes.imprint.description": "Получите Оттиск Reaper.",
+  "advancement.grimpipes.tag_filter.title": "Придирчивый",
+  "advancement.grimpipes.tag_filter.description": "Получите Фильтр тегов Reaper.",
+  "advancement.grimpipes.field_guide.title": "Читаем инструкцию",
+  "advancement.grimpipes.field_guide.description": "Получите Справочник Reaper."
 }

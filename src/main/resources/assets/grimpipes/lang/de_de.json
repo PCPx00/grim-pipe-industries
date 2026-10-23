@@ -211,5 +211,15 @@
   "advancement.grimpipes.wraithbound.title": "Wraithgebunden",
   "advancement.grimpipes.wraithbound.description": "Erhalte ein Rohr-Upgrade Wraithbound.",
   "advancement.grimpipes.soul_tied.title": "Seelenverbunden",
-  "advancement.grimpipes.soul_tied.description": "Erhalte einen Soul Link."
+  "advancement.grimpipes.soul_tied.description": "Erhalte einen Soul Link.",
+  "advancement.grimpipes.first_pipe.title": "Erste Verbindung",
+  "advancement.grimpipes.first_pipe.description": "Erhalte dein erstes Reaper-Gegenstandsrohr.",
+  "advancement.grimpipes.wrench.title": "Hand anlegen",
+  "advancement.grimpipes.wrench.description": "Erhalte einen Reaper-Schraubenschlüssel.",
+  "advancement.grimpipes.imprint.title": "Kopiervorlage",
+  "advancement.grimpipes.imprint.description": "Erhalte einen Reaper-Abdruck.",
+  "advancement.grimpipes.tag_filter.title": "Wählerisch",
+  "advancement.grimpipes.tag_filter.description": "Erhalte einen Reaper-Tag-Filter.",
+  "advancement.grimpipes.field_guide.title": "Bedienungsanleitung",
+  "advancement.grimpipes.field_guide.description": "Erhalte das Reaper-Handbuch."
 }

@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:item_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.first_pipe.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.first_pipe.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:item_pipe"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

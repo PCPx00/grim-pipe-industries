@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "grimpipes:reaper_imprint"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.imprint.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.imprint.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "grimpipes:root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "grimpipes:reaper_imprint"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

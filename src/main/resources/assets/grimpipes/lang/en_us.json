@@ -221,5 +221,15 @@
   "advancement.grimpipes.wraithbound.title": "Wraithbound",
   "advancement.grimpipes.wraithbound.description": "Get a Wraithbound Pipe Upgrade.",
   "advancement.grimpipes.soul_tied.title": "Soul Tied",
-  "advancement.grimpipes.soul_tied.description": "Get a Soul Link."
+  "advancement.grimpipes.soul_tied.description": "Get a Soul Link.",
+  "advancement.grimpipes.first_pipe.title": "First Connection",
+  "advancement.grimpipes.first_pipe.description": "Get your first Reaper Item Pipe.",
+  "advancement.grimpipes.wrench.title": "Hands On",
+  "advancement.grimpipes.wrench.description": "Get a Reaper Wrench.",
+  "advancement.grimpipes.imprint.title": "Copy Cat",
+  "advancement.grimpipes.imprint.description": "Get a Reaper Imprint.",
+  "advancement.grimpipes.tag_filter.title": "Picky Eater",
+  "advancement.grimpipes.tag_filter.description": "Get a Reaper Tag Filter.",
+  "advancement.grimpipes.field_guide.title": "Read the Manual",
+  "advancement.grimpipes.field_guide.description": "Get the Reaper Field Guide."
 }

@@ -24,7 +24,11 @@ public final class GrimPipesClient {
         modBus.addListener(ModConfigEvent.Loading.class, ClientConfig::onLoad);
         modBus.addListener(ModConfigEvent.Reloading.class, ClientConfig::onLoad);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> com.xtri6.grimpipes.pipe.SyncedRates.clear());
+                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
+                    com.xtri6.grimpipes.pipe.SyncedRates.clear();
+                    WorldOverlay.clear();
+                });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldOverlay::render);
     }
 
     public static void registerScreens(RegisterMenuScreensEvent event) {

@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:wrench",
   "display": {
     "icon": {
       "id": "grimpipes:tag_filter"
@@ -14,18 +15,11 @@
     "announce_to_chat": false,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_item": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:tag_filter"
-            ]
-          }
-        ]
+        "deed": "tag_rules"
       }
     }
   }

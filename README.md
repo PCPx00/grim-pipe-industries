@@ -45,7 +45,7 @@ Right-click a placed pipe with a different pipe and both share that block, each 
 - Every pipe uses the **same casing size**. Strands that share a block show as neat **colored bands** inside it, always in the same order. A bundle lines up perfectly with a single pipe next to it.
 - Each arm only shows the strands that actually go that way. Branch off the fluid strand and the rest of the bundle keeps going.
 - Sneak-click the face of a chest that already has a pipe in front of it, holding a second pipe, to add it there directly.
-- **Paint:** right-click a pipe with any dye. Pipes painted different colors never join, so two lines can run side by side without mixing. Unpainted pipes join any color; click again with the same dye to remove it.
+- **Paint:** right-click a pipe with any dye. Pipes painted different colors never join, so two lines can run side by side without mixing. Unpainted pipes join any color; click again with the same dye to remove it. Sneak-click to paint the whole line at once.
 
 <p align="center"><img src="docs/gallery/03_macro_bundle.png" width="85%"></p>
 
@@ -63,7 +63,9 @@ The wrench targets the exact band you click, so in a bundle you flip just the st
 **Empty-hand right-click an Input end** to open its screen:
 
 - **Speed card slot:** drop a card in or take it out. The screen shows the exact speed that end runs at.
-- **9-slot filter:** click with an item to add it (your item is not used up), or shift-click from your inventory. Buckets filter fluids.
+- **9-slot filter:** click with an item to add it (your item is not used up), shift-click from your inventory, or drag items and fluids in from EMI or JEI. Buckets filter fluids.
+- **Keep:** always leave this many of each item (or buckets of each fluid) in the block it pulls from.
+- **Saved filters:** the small button above the filter. Name a filter, load it into any end, copy it as text to share, or paste one you were sent.
 - **Redstone control:** *Always on*, *Needs signal* or *Stops with signal*. Power the pipe block to switch that end on or off.
 - **Distribution:** *Round-robin* (share evenly), *Nearest first* (fill the closest Output before the next) or *Random*.
 - **Whitelist** (only pull these), **Blacklist** (pull everything except these) or **Void** (pull everything and delete what's in the filter).
@@ -79,6 +81,8 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 **Sneak-click a pipe with an empty hand** to see every end of that block in one screen: each strand, each side, Input or Output, and its card. Click an end there to open its settings, right-click to switch it between Input and Output.
 
+**Click a strand's name in that screen** to open the **network screen**: every end on the line, what each one moved in the last second, and why the others are stuck (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world.
+
 <p align="center"><img src="docs/gallery/08_gui.png" width="40%"></p>
 
 <p align="center"><img src="docs/gifs/h_tools.gif" alt="Sorting and power tools" width="100%"></p>
@@ -87,16 +91,18 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 | --- | --- |
 | **Exact match** (book button on every filter) | Off: a filter matches the item, ignoring enchantments, damage and contents. On: it must match exactly. |
 | **Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids too. |
+| **Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. |
 | **Reaper Imprint** | Sneak-click an end to copy its settings, then click other ends to paste them: mode, filter, redstone, priority and distribution. Speed cards stay put. Handy for big sorting walls. |
 
 <p align="center"><img src="docs/gifs/h_extras.gif" alt="Links, facades and help" width="100%"></p>
 
 - **Soul Link:** click one pipe, then another anywhere in the same dimension. Their networks become one, with no pipes in between. Both ends must be loaded (pipes never load chunks), and servers can set a maximum range. Sneak-click a linked pipe to break the link. The Soul Link isn't used up.
+- **Abyssal Soul Link:** the late-game version, which also joins pipes in different dimensions. Things move while both ends are loaded, so keep a chunk loader at the far end. Servers can turn it off.
 - **Facades:** sneak-right-click a pipe with a plain full block to hide it inside that block. It keeps working; click it with the wrench to get the block back.
-- **Reaper Field Guide:** a 13-page in-game book that teaches the whole mod.
-- **Advancements:** a Grim Pipe Industries tab with five everyday and five legendary advancements, including the challenge Every Flow.
+- **Reaper Field Guide:** a 17-page in-game book that teaches the whole mod.
+- **Advancements:** 18 of them, for doing things: sorting into ten filtered chests, linking two dimensions, building a 1,000-pipe network. The one challenge, The Endless Harvest, takes 100,000,000 items.
 - **Jade and WTHIT:** look at a pipe to see its strands, and the mode, card, filter, redstone and priority of the end you're looking at. Jade names each pipe by its type.
-- **JEI:** every item has an info page.
+- **EMI and JEI:** every item has an info page, and you can drag items and fluids into filters.
 - **Servers:** speeds come from the server's config, and the screens show the server's numbers, not your local ones.
 - **Languages:** English, Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.
 
@@ -140,7 +146,7 @@ All of these can be changed in `config/grimpipes-common.toml`.
 - NeoForge **21.1.0** or newer
 - Optional: **Mekanism** 10.7+ for the Chemical Pipe (and the chemical part of the Omni Pipe). Tested with real Mekanism tanks. As with Mekanism's own tubes, set the machine's side configuration to Output on the side you pull from.
 
-Optional extras: **Jade** or **WTHIT** (look-at tooltips), **JEI** (info pages), **Grim Soul Industries** (extra recipes).
+Optional extras: **Jade** or **WTHIT** (look-at tooltips), **EMI** or **JEI** (info pages, dragging into filters), **Grim Soul Industries** (extra recipes).
 
 Needed on both client and server.
 

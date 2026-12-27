@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.6.0 — Network screen, Reaper Spool, saved filters and links between dimensions
+
+**New**
+- **Network screen:** sneak-click a pipe with an empty hand, then click a strand's name. It lists every end on that line, what each one moved in the last second, and why the others are stuck: full, filtered, no signal, nothing to take, not loaded and more, with a tip on how to fix it. Click a row to outline that end in the world.
+- **Reaper Spool:** click where a line starts, then where it ends, and it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay, and you get the old pipes back.
+- **Paint a whole line:** sneak-click with a dye.
+- **Saved filters:** the small button above every filter. Name a filter, load it into any end, copy it as text to share, or paste one you were sent. They follow you into every world and server.
+- **Keep:** Input ends can always leave a set amount of each item (or buckets of each fluid) behind in the block they pull from.
+- **Abyssal Soul Link:** a late-game Soul Link that joins pipes in different dimensions. Both ends must be loaded, since pipes never load chunks. Servers can turn it off (`crossDimensionLinks`).
+- **EMI support:** info pages for every item, without needing JEI.
+- **Drag items and fluids from EMI or JEI** straight into a filter.
+
+**Advancements**
+- They now reward doing things instead of holding an item: laying a long line, painting one, sorting into ten filtered outputs, linking two dimensions, building a 1,000-pipe network, moving 1,000,000 items. There are 18 to earn, and the ones you already have stay.
+- The only challenge is now the hardest one: **The Endless Harvest**, moving 100,000,000 items through pipes you placed.
+
+**Field guide**
+- Four new pages (The Network Screen, The Reaper Spool, Saved Filters, Abyssal Soul Link), for 17 in total. Everything is translated into all seven languages.
+
+**Fixed**
+- Buttons on the end screens lost their labels after resizing the window.
+- The filter and speed card tooltips ran off the screen.
+
+**Note:** the server and every player need 1.6.0.
+
 ## 1.5.2 — Advancements, flowing glows and Jade names
 
 - **Advancements:** a Grim Pipe Industries tab with ten advancements. Five everyday ones (First Connection, Hands On, Copy Cat, Picky Eater, Read the Manual) and five legendary ones (Full Spectrum, Soulforged, Wraithbound, Soul Tied, and the challenge Every Flow: hold all five pipe types at once).

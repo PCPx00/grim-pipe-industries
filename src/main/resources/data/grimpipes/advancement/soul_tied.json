@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:first_pipe",
   "display": {
     "icon": {
       "id": "grimpipes:soul_link"
@@ -14,18 +15,11 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_items": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:soul_link"
-            ]
-          }
-        ]
+        "deed": "link"
       }
     }
   },

@@ -29,6 +29,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue FLUID_INTERVAL;
     public static final ModConfigSpec.BooleanValue FLOW_ANIMATION;
     public static final ModConfigSpec.IntValue SOUL_LINK_RANGE;
+    public static final ModConfigSpec.BooleanValue CROSS_DIMENSION_LINKS;
+    public static final ModConfigSpec.IntValue SPOOL_LENGTH;
 
     static {
         BUILDER.comment("Speeds for each pipe tier. Each value applies to ONE pipe end (one side of one pipe).").push("tiers");
@@ -68,6 +70,12 @@ public final class Config {
                 .comment("Furthest a Soul Link can reach, in blocks. 0 = anywhere in the same dimension.",
                         "Both linked pipes must be loaded for the link to carry anything; pipes never load chunks.")
                 .defineInRange("soulLinkRange", 0, 0, 1_000_000);
+        CROSS_DIMENSION_LINKS = BUILDER
+                .comment("Whether Abyssal Soul Links may join pipes in different dimensions. Turning it off pauses existing ones.")
+                .define("crossDimensionLinks", true);
+        SPOOL_LENGTH = BUILDER
+                .comment("Most pipes a Reaper Spool lays in one go.")
+                .defineInRange("spoolLength", 128, 2, 512);
         BUILDER.pop();
     }
 

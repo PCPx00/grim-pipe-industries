@@ -1,0 +1,30 @@
+{
+  "parent": "grimpipes:wraithbound",
+  "display": {
+    "icon": {
+      "id": "minecraft:soul_lantern"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.million_souls.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.million_souls.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "items_moved",
+        "min": 1000000
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

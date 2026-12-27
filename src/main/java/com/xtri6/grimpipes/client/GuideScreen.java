@@ -18,7 +18,9 @@ import net.minecraft.world.item.Items;
 public class GuideScreen extends Screen {
     private static final int W = 230;
     private static final int H = 200;
-    private static final int PAGES = 13;
+    /** Reading order. Numbers are the page keys in the lang file. */
+    private static final int[] ORDER = {0, 1, 2, 14, 3, 4, 5, 15, 13, 6, 7, 8, 16, 9, 10, 12, 11};
+    private static final int PAGES = ORDER.length;
     private static int lastPage;
 
     private int page = lastPage;
@@ -70,7 +72,11 @@ public class GuideScreen extends Screen {
             case 8 -> new ItemStack(Registration.SOUL_LINK.get());
             case 10 -> new ItemStack(Items.PURPLE_DYE);
             case 11 -> new ItemStack(Items.NETHER_STAR);
-            case 12 -> new ItemStack(Items.SPYGLASS);
+            case 12 -> new ItemStack(Items.ENDER_EYE);
+            case 13 -> new ItemStack(Items.SPYGLASS);
+            case 14 -> new ItemStack(Registration.SPOOL.get());
+            case 15 -> new ItemStack(Items.WRITABLE_BOOK);
+            case 16 -> new ItemStack(Registration.ABYSSAL_LINK.get());
             default -> new ItemStack(Items.DEEPSLATE_TILES);
         };
     }
@@ -85,10 +91,11 @@ public class GuideScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         int x = left + 10;
-        g.renderItem(icon(page), x, top + 6);
-        GuiStyle.fitLeft(g, font, Component.translatable("guide.grimpipes." + page + ".title"), x + 20, top + 10, W - 56, GuiStyle.TEXT_ACCENT);
+        int key = ORDER[page];
+        g.renderItem(icon(key), x, top + 6);
+        GuiStyle.fitLeft(g, font, Component.translatable("guide.grimpipes." + key + ".title"), x + 20, top + 10, W - 56, GuiStyle.TEXT_ACCENT);
         g.fill(x, top + 26, left + W - 10, top + 27, GuiStyle.ACCENT);
-        List<FormattedCharSequence> lines = font.split(Component.translatable("guide.grimpipes." + page + ".text"), W - 20);
+        List<FormattedCharSequence> lines = font.split(Component.translatable("guide.grimpipes." + key + ".text"), W - 20);
         int y = top + 33;
         for (FormattedCharSequence line : lines) {
             if (y > top + H - 34) {

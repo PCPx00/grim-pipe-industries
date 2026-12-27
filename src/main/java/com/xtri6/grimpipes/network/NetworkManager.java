@@ -19,6 +19,7 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -75,6 +76,42 @@ public final class NetworkManager {
         return level;
     }
 
+    /** Goes up whenever any network in any dimension is built or torn down, so linked networks know to look again. */
+    private static int topology;
+
+    static int topology() {
+        return topology;
+    }
+
+    /** The network on the other side of a pipe's link into another dimension, or null while it isn't loaded. */
+    @Nullable
+    static PipeNetwork acrossGate(PipeBlockEntity gate, PipeType type) {
+        if (gate.isRemoved() || !(gate.getLevel() instanceof ServerLevel here)) {
+            return null;
+        }
+        GlobalPos link = gate.link();
+        if (link == null || !com.xtri6.grimpipes.Config.CROSS_DIMENSION_LINKS.get()) {
+            return null;
+        }
+        ServerLevel there = here.getServer().getLevel(link.dimension());
+        NetworkManager other = there == null ? null : getIfPresent(there);
+        PipeBlockEntity partner = other == null ? null : other.pipeAt(link.pos());
+        if (partner == null || !GlobalPos.of(here.dimension(), gate.getBlockPos()).equals(partner.link())) {
+            return null;
+        }
+        return other.networkAt(link.pos(), type.ordinal());
+    }
+
+    // ---- Who moved how much (for advancements) ----
+
+    private final java.util.Map<java.util.UUID, Long> moved = new java.util.HashMap<>();
+
+    void credit(@Nullable java.util.UUID owner, long items) {
+        if (owner != null) {
+            moved.merge(owner, items, Long::sum);
+        }
+    }
+
     // ---- Change notifications ----
 
     /** A pipe just loaded: re-check its neighbors next tick, then (re)join a network. */
@@ -105,6 +142,7 @@ public final class NetworkManager {
             return;
         }
         net.destroy();
+        topology++;
         networks.remove(net);
         int t = net.type().ordinal();
         LongIterator it = net.members().iterator();
@@ -163,6 +201,10 @@ public final class NetworkManager {
             if (time % 20 == 0) {
                 updateFlow(time);
             }
+            if (time % 100 == 0 && !moved.isEmpty()) {
+                PipeStats.add(level.getServer(), moved);
+                moved.clear();
+            }
             // Copy so a transfer that changes the world (and invalidates a network) can't break iteration.
             for (PipeNetwork net : new ArrayList<>(networks)) {
                 if (!net.isDestroyed()) {
@@ -184,6 +226,7 @@ public final class NetworkManager {
                 PipeBlockEntity be = pipeAt(BlockPos.of(p));
                 if (be != null) {
                     be.refreshConnections();
+                    dropStaleLink(be);
                 }
             }
         }
@@ -203,6 +246,19 @@ public final class NetworkManager {
                     }
                 }
             }
+        }
+    }
+
+    /** A pipe that just loaded forgets its link when the other end was broken or linked elsewhere in the meantime. */
+    private void dropStaleLink(PipeBlockEntity be) {
+        GlobalPos link = be.link();
+        ServerLevel there = link == null ? null : level.getServer().getLevel(link.dimension());
+        if (there == null || !there.isLoaded(link.pos())) {
+            return;
+        }
+        if (!(there.getBlockEntity(link.pos()) instanceof PipeBlockEntity partner)
+                || !GlobalPos.of(level.dimension(), be.getBlockPos()).equals(partner.link())) {
+            be.setLink(null);
         }
     }
 
@@ -274,6 +330,16 @@ public final class NetworkManager {
                     Endpoint e = new Endpoint(net, be, t, d, arm == PipeKey.ARM_INPUT);
                     net.addEndpoint(e);
                     be.setEndpoint(t, d, e);
+                } else if (arm == PipeKey.ARM_LINK && !level.isLoaded(pos.relative(d))) {
+                    net.cutOff = true;
+                }
+            }
+            GlobalPos link = be.link();
+            if (link != null) {
+                if (link.dimension() != level.dimension()) {
+                    net.addGate(be);
+                } else if (!level.isLoaded(link.pos())) {
+                    net.cutOff = true;
                 }
             }
             forEachLinked(be, t, other -> {
@@ -289,6 +355,10 @@ public final class NetworkManager {
             net.lastMoved = level.getGameTime();
         }
         networks.add(net);
+        topology++;
+        if (net.members().size() >= Deeds.BIG_LINE) {
+            Deeds.byOwner(level.getServer(), start.owner(), Deeds.LINE_SIZE, net.members().size());
+        }
     }
 
     /** Breadth-first pipe distance from {@code from} to every member of {@code net} (for nearest-first). */

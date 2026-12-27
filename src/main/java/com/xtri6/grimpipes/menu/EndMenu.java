@@ -46,7 +46,9 @@ public class EndMenu extends AbstractContainerMenu {
     public static final int HEIGHT = 240;
     public static final int CARD_X = 26;
     public static final int CARD_Y = 48;
-    public static final int FILTER_X = 98;
+    public static final int FILTER_X = 90;
+    /** Input ends: column right of the filter that sets how much always stays in the source. */
+    public static final int KEEP_X = 151;
     public static final int FILTER_Y = 48;
     public static final int INV_Y = 160;
     /** Row of labeled controls between the filter and the inventory. */
@@ -94,7 +96,7 @@ public class EndMenu extends AbstractContainerMenu {
     public EndMenu(int id, Inventory inv, PipeBlockEntity pipe, PipeType type, Direction side) {
         this(id, inv, pipe.getBlockPos(), type, side, pipe.mode(type.ordinal(), side) == ConnectionMode.INPUT, pipe,
                 pipe.endConfig(type.ordinal(), side).card, pipe.endConfig(type.ordinal(), side).filter,
-                dataFor(pipe.endConfig(type.ordinal(), side)));
+                dataFor(pipe.endConfig(type.ordinal(), side), pipe.mode(type.ordinal(), side) == ConnectionMode.INPUT));
     }
 
     private EndMenu(int id, Inventory inv, BlockPos pos, PipeType type, Direction side, boolean input,
@@ -145,7 +147,8 @@ public class EndMenu extends AbstractContainerMenu {
         buf.writeBoolean(pipe.mode(type.ordinal(), side) == ConnectionMode.INPUT);
     }
 
-    private static ContainerData dataFor(EndConfig cfg) {
+    /** The amount row means "keep in stock" on Output ends and "always leave" on Input ends. */
+    private static ContainerData dataFor(EndConfig cfg, boolean input) {
         return new ContainerData() {
             @Override
             public int get(int index) {
@@ -154,7 +157,7 @@ public class EndMenu extends AbstractContainerMenu {
                     case DATA_REDSTONE -> cfg.redstone().ordinal();
                     case DATA_DISTRIBUTION -> cfg.distribution().ordinal();
                     case DATA_MATCH -> cfg.matchComponents() ? 1 : 0;
-                    case DATA_STOCK -> cfg.stock();
+                    case DATA_STOCK -> input ? cfg.reserve() : cfg.stock();
                     default -> cfg.priority();
                 };
             }
@@ -166,7 +169,13 @@ public class EndMenu extends AbstractContainerMenu {
                     case DATA_REDSTONE -> cfg.setRedstone(RedstoneMode.byIndex(value));
                     case DATA_DISTRIBUTION -> cfg.setDistribution(Distribution.byIndex(value));
                     case DATA_MATCH -> cfg.setMatchComponents(value != 0);
-                    case DATA_STOCK -> cfg.setStock(value);
+                    case DATA_STOCK -> {
+                        if (input) {
+                            cfg.setReserve(value);
+                        } else {
+                            cfg.setStock(value);
+                        }
+                    }
                     default -> cfg.setPriority(value);
                 }
             }
@@ -223,7 +232,7 @@ public class EndMenu extends AbstractContainerMenu {
         return (short) data.get(DATA_PRIORITY);
     }
 
-    /** Output ends: keep at most this many of each item in the target (0 = no limit). */
+    /** Output ends: keep at most this many of each item in the target. Input ends: always leave this many. 0 = off. */
     public int stock() {
         return data.get(DATA_STOCK) & 0xFFFF;
     }
@@ -268,7 +277,7 @@ public class EndMenu extends AbstractContainerMenu {
             case BTN_PRIORITY_DOWN_10 -> data.set(DATA_PRIORITY, priority() - 10);
             case BTN_PRIORITY_UP_10 -> data.set(DATA_PRIORITY, priority() + 10);
             case BTN_STOCK_DOWN, BTN_STOCK_UP, BTN_STOCK_DOWN_16, BTN_STOCK_UP_16 -> {
-                if (input || !showFilter) {
+                if (!showFilter) {
                     return false;
                 }
                 int step = switch (id) {
@@ -288,6 +297,54 @@ public class EndMenu extends AbstractContainerMenu {
             }
         }
         return true;
+    }
+
+    /** Stores a marker copy in one filter slot (dragged in from an item list). Server side. */
+    public void setFilterEntry(int index, ItemStack stack) {
+        if (showFilter && index >= 0 && index < EndConfig.FILTER_SLOTS) {
+            slots.get(filterStart + index).set(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+        }
+    }
+
+    /** The filter as it is now, to save or share. */
+    public com.xtri6.grimpipes.block.SavedFilter currentFilter(String name) {
+        java.util.List<ItemStack> items = new java.util.ArrayList<>();
+        for (int i = 0; showFilter && i < EndConfig.FILTER_SLOTS; i++) {
+            ItemStack s = slots.get(filterStart + i).getItem();
+            if (!s.isEmpty()) {
+                items.add(s.copy());
+            }
+        }
+        return new com.xtri6.grimpipes.block.SavedFilter(name, mode(), matchComponents(), items);
+    }
+
+    /** Replaces the whole filter with a saved one. Server side. */
+    public void applyFilter(com.xtri6.grimpipes.block.SavedFilter saved) {
+        if (!showFilter) {
+            return;
+        }
+        for (int i = 0; i < EndConfig.FILTER_SLOTS; i++) {
+            setFilterEntry(i, i < saved.items().size() ? saved.items().get(i) : ItemStack.EMPTY);
+        }
+        FilterMode mode = !input && saved.mode() == FilterMode.VOID ? FilterMode.BLACKLIST : saved.mode();
+        data.set(DATA_MODE, mode.ordinal());
+        data.set(DATA_MATCH, saved.exact() ? 1 : 0);
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (pipe != null && !input && showFilter && !player.level().isClientSide) {
+            com.xtri6.grimpipes.network.Endpoint e = pipe.endpoint(type.ordinal(), side);
+            if (e != null) {
+                int sorted = 0;
+                for (com.xtri6.grimpipes.network.Endpoint out : e.network().outputs()) {
+                    EndConfig cfg = out.config();
+                    sorted += cfg != null && cfg.hasFilter() && cfg.mode() == FilterMode.WHITELIST ? 1 : 0;
+                }
+                com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.SORTER, sorted);
+            }
+        }
     }
 
     /** Ghost filter slots: set a single-item copy of whatever is on the cursor, or clear it. */

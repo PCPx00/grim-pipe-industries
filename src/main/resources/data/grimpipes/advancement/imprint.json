@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:wrench",
   "display": {
     "icon": {
       "id": "grimpipes:reaper_imprint"
@@ -14,18 +15,11 @@
     "announce_to_chat": false,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_item": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:reaper_imprint"
-            ]
-          }
-        ]
+        "deed": "paste_settings"
       }
     }
   }

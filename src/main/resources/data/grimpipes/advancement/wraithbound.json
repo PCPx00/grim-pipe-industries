@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:wrench",
   "display": {
     "icon": {
       "id": "grimpipes:wraithbound_upgrade"
@@ -14,22 +15,16 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_items": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:wraithbound_upgrade"
-            ]
-          }
-        ]
+        "deed": "card",
+        "min": 3
       }
     }
   },
   "rewards": {
-    "experience": 300
+    "experience": 200
   }
 }

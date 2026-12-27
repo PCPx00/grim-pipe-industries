@@ -50,6 +50,11 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     @Override
     protected void init() {
         super.init();
+        // Fresh buttons start without a label, so forget what the old ones showed (resizing, or back from another screen).
+        shownMode = null;
+        shownRedstone = null;
+        shownDistribution = null;
+        shownMatch = null;
         addRenderableWidget(GuiStyle.themeButton(leftPos + imageWidth - 16, topPos + 5));
         if (menu.showsFilter()) {
             modeButton = addRenderableWidget(new GuiStyle.FitButton(leftPos + EndMenu.FILTER_X - 1, topPos + EndMenu.FILTER_Y + 56, 56, 14,
@@ -59,6 +64,19 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         if (menu.showsFilter()) {
             matchButton = addRenderableWidget(new IconButton(leftPos + EndMenu.FILTER_X + 57, topPos + EndMenu.FILTER_Y + 54,
                     b -> click(EndMenu.BTN_MATCH)));
+        }
+        if (menu.showsFilter()) {
+            // Saved filters, in the corner above the filter grid.
+            addRenderableWidget(new TextButton(leftPos + EndMenu.FILTER_X + 42, topPos + EndMenu.FILTER_Y - 14, 12, "\u2261",
+                    b -> ClientHooks.openFilterLibrary(this), Component.translatable("gui.grimpipes.filters.open")));
+            if (menu.isInput()) {
+                addRenderableWidget(new TextButton(leftPos + EndMenu.KEEP_X, topPos + EndMenu.FILTER_Y, "+",
+                        b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_UP_16 : EndMenu.BTN_STOCK_UP),
+                        Component.translatable("gui.grimpipes.reserve.up")));
+                addRenderableWidget(new TextButton(leftPos + EndMenu.KEEP_X, topPos + EndMenu.FILTER_Y + 35, "-",
+                        b -> click(hasShiftDown() ? EndMenu.BTN_STOCK_DOWN_16 : EndMenu.BTN_STOCK_DOWN),
+                        Component.translatable("gui.grimpipes.reserve.down")));
+            }
         }
         if (com.xtri6.grimpipes.client.ClientHooks.overviewReturn != null
                 && com.xtri6.grimpipes.client.ClientHooks.overviewReturn.equals(menu.pos())) {
@@ -89,6 +107,23 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
                     Component.translatable("gui.grimpipes.priority.up")));
         }
         updateRedstone();
+        updateExtras();
+    }
+
+    /** The nine filter slots on screen, for dragging items in from EMI or JEI (empty when this end has no filter). */
+    public List<net.minecraft.client.renderer.Rect2i> filterAreas() {
+        List<net.minecraft.client.renderer.Rect2i> out = new ArrayList<>();
+        for (int i = 0; menu.showsFilter() && i < 9; i++) {
+            Slot slot = menu.slots.get(menu.filterStart() + i);
+            out.add(new net.minecraft.client.renderer.Rect2i(leftPos + slot.x, topPos + slot.y, 16, 16));
+        }
+        return out;
+    }
+
+    /** Puts something dragged in from an item list into a filter slot. */
+    public void setFilterEntry(int index, ItemStack entry) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.xtri6.grimpipes.packet.Packets.SetFilterEntry(menu.containerId, index, entry.copyWithCount(1)));
     }
 
     private void backToOverview() {
@@ -101,7 +136,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     public void removed() {
         super.removed();
         // The Back button only shows when this screen was opened from the overview.
-        if (minecraft == null || !(minecraft.screen instanceof OverviewScreen)) {
+        if (minecraft == null || !(minecraft.screen instanceof OverviewScreen || minecraft.screen instanceof FilterLibraryScreen)) {
             com.xtri6.grimpipes.client.ClientHooks.overviewReturn = null;
         }
     }
@@ -175,9 +210,9 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         if (menu.getCarried().isEmpty() && hoveredSlot != null && !hoveredSlot.hasItem()) {
             int index = menu.slots.indexOf(hoveredSlot);
             if (menu.isInput() && index == 0) {
-                graphics.renderTooltip(font, Component.translatable("gui.grimpipes.card.tooltip"), mouseX, mouseY);
+                graphics.renderTooltip(font, font.split(Component.translatable("gui.grimpipes.card.tooltip"), 170), mouseX, mouseY);
             } else if (menu.showsFilter() && index >= menu.filterStart() && index < menu.filterStart() + 9) {
-                graphics.renderTooltip(font, Component.translatable("gui.grimpipes.filter.tooltip"), mouseX, mouseY);
+                graphics.renderTooltip(font, font.split(Component.translatable("gui.grimpipes.filter.tooltip"), 170), mouseX, mouseY);
             }
         }
     }
@@ -189,6 +224,12 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             Slot slot = menu.slots.get(i);
             boolean filterSlot = menu.showsFilter() && i >= menu.filterStart() && i < menu.filterStart() + 9;
             GuiStyle.slot(g, leftPos + slot.x, topPos + slot.y, filterSlot ? GuiStyle.FILTER_BG : GuiStyle.SLOT_BG);
+        }
+        if (menu.isInput() && menu.showsFilter()) {
+            int kx = leftPos + EndMenu.KEEP_X - 2;
+            int ky = topPos + EndMenu.FILTER_Y + 18;
+            g.fill(kx, ky, kx + 20, ky + 15, GuiStyle.SLOT_DARK_EDGE);
+            g.fill(kx + 1, ky + 1, kx + 19, ky + 14, GuiStyle.SLOT_BG);
         }
         if (menu.isInput()) {
             // Card slot: accent frame, and a grayed-out card while it is empty.
@@ -252,10 +293,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
                 hy += 9;
             }
             g.pose().popPose();
-            if (menu.showsFilter()) {
-                GuiStyle.centered(g, font, Component.translatable("gui.grimpipes.filter"), EndMenu.FILTER_X + 26,
-                        EndMenu.FILTER_Y - 12, GuiStyle.TEXT, false);
-            }
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.filter"), EndMenu.FILTER_X, EndMenu.FILTER_Y - 12, 40, GuiStyle.TEXT);
             return;
         }
         GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.card"), leftCenter, EndMenu.CARD_Y - 12, 60, GuiStyle.TEXT);
@@ -270,8 +308,12 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         }
 
         if (menu.showsFilter()) {
-            GuiStyle.centered(g, font, Component.translatable("gui.grimpipes.filter"), EndMenu.FILTER_X + 26,
-                    EndMenu.FILTER_Y - 12, GuiStyle.TEXT, false);
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.filter"), EndMenu.FILTER_X, EndMenu.FILTER_Y - 12, 40, GuiStyle.TEXT);
+            // How much always stays behind in the block this end pulls from.
+            GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.reserve"), EndMenu.KEEP_X + 8, EndMenu.FILTER_Y - 12, 27, GuiStyle.TEXT);
+            int keep = menu.stock();
+            GuiStyle.fitCentered(g, font, Component.literal(String.valueOf(keep)), EndMenu.KEEP_X + 8, EndMenu.FILTER_Y + 22, 16,
+                    keep == 0 ? GuiStyle.TEXT_DIM : GuiStyle.TEXT_ACCENT);
         }
         GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.redstone.title"), 8, EndMenu.CONTROLS_Y - 10, 78, GuiStyle.TEXT);
         GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.distribution.title"), 90, EndMenu.CONTROLS_Y - 10, 78, GuiStyle.TEXT);
@@ -334,7 +376,11 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         private final String label;
 
         TextButton(int x, int y, String label, OnPress onPress, Component tooltip) {
-            super(x, y, 16, 16, Component.literal(label), onPress, DEFAULT_NARRATION);
+            this(x, y, 16, label, onPress, tooltip);
+        }
+
+        TextButton(int x, int y, int size, String label, OnPress onPress, Component tooltip) {
+            super(x, y, size, size, Component.literal(label), onPress, DEFAULT_NARRATION);
             this.label = label;
             setTooltip(Tooltip.create(tooltip));
         }
@@ -344,7 +390,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             int x = getX(), y = getY();
             g.fill(x, y, x + width, y + height, isHoveredOrFocused() ? GuiStyle.ACCENT_GLOW : GuiStyle.ACCENT);
             g.fill(x + 1, y + 1, x + width - 1, y + height - 1, isHoveredOrFocused() ? GuiStyle.ACCENT : GuiStyle.PANEL_EDGE);
-            GuiStyle.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, x + width / 2, y + 4, 0xFFFFFFFF);
+            GuiStyle.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, x + width / 2, y + (height - 8) / 2, 0xFFFFFFFF);
         }
     }
 

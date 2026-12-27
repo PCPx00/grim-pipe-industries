@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import com.xtri6.grimpipes.GrimPipes;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.network.Endpoint;
+import com.xtri6.grimpipes.network.LineReport;
 import com.xtri6.grimpipes.network.PipeNetwork;
 
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,12 @@ public final class Chemicals {
 
         /** Pulls chemicals from an Input end into the network's outputs. Returns the amount moved. */
         long pull(PipeNetwork net, Endpoint src, long amount);
+
+        /** Why an Input end is or isn't moving chemicals (for the network screen). */
+        LineReport.Status diagnose(PipeNetwork net, Endpoint src);
+
+        /** Whether the block at an Output end has no room for chemicals. */
+        boolean isFull(Endpoint out);
 
         Object createInbound(PipeBlockEntity pipe, int type, Direction side);
 

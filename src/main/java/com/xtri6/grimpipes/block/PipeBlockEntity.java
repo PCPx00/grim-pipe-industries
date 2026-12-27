@@ -20,11 +20,13 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -61,6 +63,11 @@ public class PipeBlockEntity extends BlockEntity {
     /** The other end of this pipe's Soul Link, or null. */
     @Nullable
     private BlockPos soulLink;
+    /** Dimension of {@link #soulLink}; null means the same one as this pipe. */
+    @Nullable
+    private ResourceKey<Level> linkDimension;
+    @Nullable
+    private java.util.UUID owner;
 
     // ---- Server-only runtime state (never saved) ----
     private final Endpoint[] endpoints = new Endpoint[SLOTS];
@@ -169,30 +176,79 @@ public class PipeBlockEntity extends BlockEntity {
         onEdited();
     }
 
+    /** The other end of a link inside this dimension, or null. */
     @Nullable
     public BlockPos soulLink() {
-        return soulLink;
+        return linkDimension == null ? soulLink : null;
+    }
+
+    /** The other end of this pipe's link, in whichever dimension it is, or null. */
+    @Nullable
+    public GlobalPos link() {
+        if (soulLink == null || level == null) {
+            return null;
+        }
+        return GlobalPos.of(linkDimension == null ? level.dimension() : linkDimension, soulLink);
     }
 
     /** Joins this pipe's network to another pipe's, wirelessly. Pass null to unlink. */
     public void setSoulLink(@Nullable BlockPos partner) {
-        if (java.util.Objects.equals(partner, soulLink)) {
+        setLink(partner == null || level == null ? null : GlobalPos.of(level.dimension(), partner));
+    }
+
+    public void setLink(@Nullable GlobalPos partner) {
+        GlobalPos old = link();
+        if (level == null || java.util.Objects.equals(partner, old)) {
             return;
         }
-        BlockPos old = soulLink;
-        soulLink = partner == null ? null : partner.immutable();
+        soulLink = partner == null ? null : partner.pos().immutable();
+        linkDimension = partner == null || partner.dimension() == level.dimension() ? null : partner.dimension();
         setChanged();
         if (level instanceof ServerLevel server) {
-            NetworkManager manager = NetworkManager.get(server);
-            manager.invalidate(worldPosition);
-            if (old != null && server.isLoaded(old)) {
-                manager.invalidate(old);
-            }
-            if (soulLink != null && server.isLoaded(soulLink)) {
-                manager.invalidate(soulLink);
-            }
+            NetworkManager.get(server).invalidate(worldPosition);
+            invalidateOther(server, old);
+            invalidateOther(server, partner);
             BlockState state = getBlockState();
             server.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private static void invalidateOther(ServerLevel here, @Nullable GlobalPos pos) {
+        ServerLevel there = pos == null ? null : here.getServer().getLevel(pos.dimension());
+        if (there != null && there.isLoaded(pos.pos())) {
+            NetworkManager.get(there).invalidate(pos.pos());
+        }
+    }
+
+    /** Clears the link on both ends. The other end's chunk is left alone if it isn't loaded; it notices when it loads. */
+    public void unlinkBoth() {
+        GlobalPos other = link();
+        setLink(null);
+        if (other != null && level instanceof ServerLevel server) {
+            ServerLevel there = server.getServer().getLevel(other.dimension());
+            if (there != null && there.isLoaded(other.pos()) && there.getBlockEntity(other.pos()) instanceof PipeBlockEntity partner
+                    && GlobalPos.of(server.dimension(), worldPosition).equals(partner.link())) {
+                partner.setLink(null);
+            }
+        }
+    }
+
+    // ---- Owner: whose pipe this is, so advancements know who to credit ----
+
+    @Nullable
+    public java.util.UUID owner() {
+        return owner;
+    }
+
+    public void setOwner(@Nullable java.util.UUID owner) {
+        this.owner = owner;
+        setChanged();
+    }
+
+    /** Pipes placed before the mod kept track belong to the first player who configures them. */
+    public void claimIfUnowned(net.minecraft.world.entity.player.Player player) {
+        if (owner == null && player instanceof net.minecraft.server.level.ServerPlayer) {
+            setOwner(player.getUUID());
         }
     }
 
@@ -250,6 +306,28 @@ public class PipeBlockEntity extends BlockEntity {
         typeMask &= ~type.bit();
         onEdited();
         return cards;
+    }
+
+    /** Turns one strand into another type, keeping its sides, cards and settings. False if that can't be done here. */
+    public boolean swapType(PipeType from, PipeType to) {
+        if (from == to || !has(from) || has(to) || level == null) {
+            return false;
+        }
+        for (Direction d : Direction.values()) {
+            int i = slot(from.ordinal(), d);
+            int j = slot(to.ordinal(), d);
+            modes[j] = modes[i];
+            modes[i] = (byte) ConnectionMode.OUTPUT.ordinal();
+            CompoundTag saved = ends[i] == null ? null : ends[i].save(level.registryAccess());
+            ends[i] = null;
+            ends[j] = null;
+            if (saved != null) {
+                endConfig(to.ordinal(), d).load(saved, level.registryAccess());
+            }
+        }
+        typeMask = typeMask & ~from.bit() | to.bit();
+        onEdited();
+        return true;
     }
 
     public void setMode(int type, Direction dir, ConnectionMode mode) {
@@ -504,6 +582,12 @@ public class PipeBlockEntity extends BlockEntity {
         writeShared(tag);
         if (soulLink != null) {
             tag.putLong("SoulLink", soulLink.asLong());
+            if (linkDimension != null) {
+                tag.putString("SoulLinkDim", linkDimension.location().toString());
+            }
+        }
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
         }
         if (paint != 0) {
             tag.putByte("Paint", (byte) paint);
@@ -546,6 +630,10 @@ public class PipeBlockEntity extends BlockEntity {
         }
         if (!tag.getBoolean("SyncOnly")) {
             soulLink = tag.contains("SoulLink") ? BlockPos.of(tag.getLong("SoulLink")) : null;
+            net.minecraft.resources.ResourceLocation dim = tag.contains("SoulLinkDim")
+                    ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("SoulLinkDim")) : null;
+            linkDimension = dim == null ? null : ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim);
+            owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         } else {
             linkedOnClient = tag.getBoolean("Linked");
         }

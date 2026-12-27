@@ -9,8 +9,11 @@ import com.xtri6.grimpipes.Registration;
 import com.xtri6.grimpipes.item.ImprintItem;
 import com.xtri6.grimpipes.item.PipeItem;
 import com.xtri6.grimpipes.item.SoulLinkItem;
+import com.xtri6.grimpipes.item.SpoolItem;
 import com.xtri6.grimpipes.item.UpgradeItem;
 import com.xtri6.grimpipes.menu.EndMenu;
+import com.xtri6.grimpipes.network.Deeds;
+import com.xtri6.grimpipes.network.LineTools;
 import com.xtri6.grimpipes.pipe.ConnectionMode;
 import com.xtri6.grimpipes.pipe.PipeGeometry;
 import com.xtri6.grimpipes.pipe.PipeKey;
@@ -141,6 +144,11 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
         if (!level.isClientSide && stack.getItem() instanceof PipeItem pipeItem
                 && level.getBlockEntity(pos) instanceof PipeBlockEntity be) {
             be.addType(pipeItem.type());
+            if (placer instanceof Player player) {
+                be.setOwner(player.getUUID());
+                Deeds.done(player, Deeds.PLACE + "_" + pipeItem.type().id(), 1);
+                Deeds.done(player, Deeds.PLACE, 1);
+            }
         }
     }
 
@@ -158,11 +166,8 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PipeBlockEntity be
-                && be.soulLink() != null) {
-            BlockPos other = be.soulLink();
-            if (level.isLoaded(other) && level.getBlockEntity(other) instanceof PipeBlockEntity partner && pos.equals(partner.soulLink())) {
-                partner.setSoulLink(null);
-            }
+                && be.link() != null) {
+            be.unlinkBoth();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
@@ -240,6 +245,19 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             if (!level.isClientSide) {
                 int wanted = dye.getDyeColor().getId() + 1;
                 boolean clear = be.paint() == wanted;
+                if (player.isShiftKeyDown()) {
+                    // Sneaking: the whole connected line at once.
+                    int count = LineTools.paint(be, clear ? 0 : wanted);
+                    level.playSound(null, pos, clear ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 0.8f);
+                    player.displayClientMessage(clear
+                            ? Component.translatable("message.grimpipes.paint.line_cleared", count).withStyle(ChatFormatting.GRAY)
+                            : Component.translatable("message.grimpipes.paint.line", count,
+                                    Component.translatable("color.minecraft." + dye.getDyeColor().getName())), true);
+                    if (!clear) {
+                        Deeds.done(player, Deeds.PAINT_LINE, count);
+                    }
+                    return ItemInteractionResult.SUCCESS;
+                }
                 be.setPaint(clear ? 0 : wanted);
                 level.playSound(null, pos, clear ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
                 player.displayClientMessage(clear
@@ -259,6 +277,14 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        // Swap the whole line, or pick the ends of a new one.
+        if (stack.getItem() instanceof SpoolItem) {
+            if (!level.isClientSide) {
+                SpoolItem.useOnPipe(stack, be, pick(be, pos, hit.getLocation()), player);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         // Wireless link between two pipes.
         if (stack.getItem() instanceof SoulLinkItem) {
             if (!level.isClientSide) {
@@ -274,6 +300,8 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             }
             if (!level.isClientSide) {
                 be.addType(pipeItem.type());
+                Deeds.done(player, Deeds.PLACE + "_" + pipeItem.type().id(), 1);
+                Deeds.done(player, Deeds.BUNDLE, be.types().size());
                 stack.consume(1, player);
                 level.playSound(null, pos, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1f, 1.1f);
             }
@@ -317,6 +345,8 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             return;
         }
         ItemStack old = be.swapCard(end.type(), end.dir(), stack);
+        be.claimIfUnowned(player);
+        Deeds.done(player, Deeds.CARD, tier.ordinal());
         stack.consume(1, player);
         if (!old.isEmpty() && !player.getAbilities().instabuild) {
             if (!player.getInventory().add(old)) {
@@ -354,6 +384,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
         if (arm != PipeKey.ARM_INPUT && arm != PipeKey.ARM_OUTPUT) {
             return;
         }
+        be.claimIfUnowned(player);
         Component title = Component.translatable("item.grimpipes." + type.id() + "_pipe");
         player.openMenu(new SimpleMenuProvider((id, inv, p) -> new EndMenu(id, inv, be, type, side), title),
                 buf -> EndMenu.writeOpenData(buf, be, type, side));
@@ -367,6 +398,10 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
         }
         ConnectionMode next = be.mode(t, dir) == ConnectionMode.INPUT ? ConnectionMode.OUTPUT : ConnectionMode.INPUT;
         be.setMode(t, dir, next);
+        be.claimIfUnowned(player);
+        if (next == ConnectionMode.INPUT) {
+            Deeds.done(player, Deeds.SET_INPUT, 1);
+        }
         Level level = be.getLevel();
         if (level != null) {
             click(level, be.getBlockPos(), next == ConnectionMode.INPUT ? 1.4f : 1.0f);
@@ -477,6 +512,10 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
 
         ConnectionMode next = be.mode(t, dir) == ConnectionMode.INPUT ? ConnectionMode.OUTPUT : ConnectionMode.INPUT;
         be.setMode(t, dir, next);
+        be.claimIfUnowned(player);
+        if (next == ConnectionMode.INPUT) {
+            Deeds.done(player, Deeds.SET_INPUT, 1);
+        }
         click(level, pos, next == ConnectionMode.INPUT ? 1.4f : 1.0f);
         Component target = level.getBlockState(pos.relative(dir)).getBlock().getName();
         String key = next == ConnectionMode.INPUT ? "message.grimpipes.wrench.input" : "message.grimpipes.wrench.output";

@@ -107,7 +107,15 @@ public class OverviewScreen extends Screen {
             int t = type.ordinal();
             int y = top + TOP + r * ROW_H;
             g.renderItem(new ItemStack(Registration.pipeItem(type)), x0, y + 2);
-            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.type." + type.id()), x0 + 20, y + 6, LEFT - 30, GuiStyle.TEXT);
+            // The strand's name is a button: it opens the screen for its whole line.
+            boolean over = mouseX >= x0 - 1 && mouseX < x0 + LEFT - 12 && mouseY >= y && mouseY < y + ROW_H - 4;
+            g.fill(x0 + 18, y + 1, x0 + LEFT - 12, y + ROW_H - 5, over ? GuiStyle.ACCENT_GLOW : GuiStyle.ACCENT);
+            g.fill(x0 + 19, y + 2, x0 + LEFT - 13, y + ROW_H - 6, over ? GuiStyle.ACCENT : GuiStyle.PANEL_EDGE);
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.type." + type.id()), x0 + 22, y + 6, LEFT - 48, 0xFFFFFFFF);
+            GuiStyle.centered(g, font, "\u00bb", x0 + LEFT - 18, y + 6, 0xFFFFFFFF);
+            if (over) {
+                tooltip = List.of(Component.translatable("gui.grimpipes.overview.line"));
+            }
             for (int i = 0; i < 6; i++) {
                 Direction d = SIDES[i];
                 int cx = left + LEFT + i * CELL;
@@ -209,6 +217,12 @@ public class OverviewScreen extends Screen {
             List<PipeType> rows = rows(be);
             for (int r = 0; r < rows.size(); r++) {
                 int y = top + TOP + r * ROW_H;
+                if (mouseX >= left + 7 && mouseX < left + LEFT - 4 && mouseY >= y && mouseY < y + ROW_H - 4) {
+                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+                    ClientHooks.openLine(pos, rows.get(r));
+                    return true;
+                }
                 for (int i = 0; i < 6; i++) {
                     int cx = left + LEFT + i * CELL;
                     if (mouseX >= cx && mouseX < cx + CELL - 2 && mouseY >= y && mouseY < y + ROW_H - 4) {

@@ -106,7 +106,9 @@ public final class GrimPipes {
                 && !(stack.getItem() instanceof com.xtri6.grimpipes.item.PipeItem)
                 && event.getLevel().getBlockEntity(event.getPos()) instanceof PipeBlockEntity be && be.facade() == null
                 && com.xtri6.grimpipes.block.PipeBlock.canBeFacade(bi.getBlock().defaultBlockState(), event.getLevel(), event.getPos());
-        if (wrench || facade) {
+        boolean dye = stack.getItem() instanceof net.minecraft.world.item.DyeItem
+                && event.getLevel().getBlockEntity(event.getPos()) instanceof PipeBlockEntity painted && painted.facade() == null;
+        if (wrench || facade || dye) {
             event.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
         }
     }
@@ -115,6 +117,7 @@ public final class GrimPipes {
     private static void onLogin(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             com.xtri6.grimpipes.packet.Packets.sendRates(player);
+            com.xtri6.grimpipes.network.PipeStats.check(player);
         }
     }
 

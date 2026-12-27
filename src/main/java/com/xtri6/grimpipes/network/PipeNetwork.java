@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.xtri6.grimpipes.Config;
+import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.compat.Chemicals;
 import com.xtri6.grimpipes.pipe.PipeType;
 import com.xtri6.grimpipes.pipe.ResourceKind;
@@ -17,7 +18,9 @@ public final class PipeNetwork {
     private final PipeType type;
     private final LongOpenHashSet members = new LongOpenHashSet();
     private final List<Endpoint> inputs = new ArrayList<>();
-    private final List<Endpoint> outputs = new ArrayList<>();
+    private final List<Endpoint> ownOutputs = new ArrayList<>();
+    /** Everything this network can send to: its own outputs, plus those reached through links into other dimensions. */
+    private List<Endpoint> outputs = List.of();
     private boolean destroyed;
 
     /** Round-robin cursors for things pushed into the network (per resource kind). */
@@ -48,6 +51,11 @@ public final class PipeNetwork {
         return outputs;
     }
 
+    /** Outputs on this side only, without those reached through a link into another dimension. */
+    public List<Endpoint> ownOutputs() {
+        return ownOutputs;
+    }
+
     public boolean isDestroyed() {
         return destroyed;
     }
@@ -72,34 +80,114 @@ public final class PipeNetwork {
         return manager.distances(this, pipe);
     }
 
-    /** Output priority groups: start index and size in {@link #outputs}, highest priority first. */
+    /** Output priority groups: start index and size in {@link #outputs()}, highest priority first. */
     private int[] groupStart = new int[0];
     private int[] groupSize = new int[0];
 
     void addEndpoint(Endpoint e) {
-        (e.isInput() ? inputs : outputs).add(e);
+        (e.isInput() ? inputs : ownOutputs).add(e);
     }
 
     /** Sorts outputs by priority (highest first) once the network is built. */
     void finish() {
-        outputs.sort((a, b) -> Integer.compare(b.priority(), a.priority()));
+        setOutputs(new ArrayList<>(ownOutputs));
+    }
+
+    private void setOutputs(List<Endpoint> list) {
+        list.sort((a, b) -> Integer.compare(b.priority(), a.priority()));
         List<Integer> starts = new ArrayList<>();
         List<Integer> sizes = new ArrayList<>();
-        for (int i = 0; i < outputs.size(); i++) {
-            if (i == 0 || outputs.get(i).priority() != outputs.get(i - 1).priority()) {
+        for (int i = 0; i < list.size(); i++) {
+            if (i == 0 || list.get(i).priority() != list.get(i - 1).priority()) {
                 starts.add(i);
                 sizes.add(0);
             }
             sizes.set(sizes.size() - 1, sizes.get(sizes.size() - 1) + 1);
         }
+        outputs = list;
         groupStart = starts.stream().mapToInt(Integer::intValue).toArray();
         groupSize = sizes.stream().mapToInt(Integer::intValue).toArray();
+        outputsVersion++;
+    }
+
+    // ---- Links into other dimensions ----
+
+    /** Pipes of this network whose Abyssal Soul Link leads into another dimension. */
+    private final List<PipeBlockEntity> gates = new ArrayList<>();
+    private int linkedAt = -1;
+    private int outputsVersion;
+    /** Part of this line lies in chunks that aren't loaded. */
+    boolean cutOff;
+
+    void addGate(PipeBlockEntity pipe) {
+        gates.add(pipe);
+    }
+
+    public int outputsVersion() {
+        return outputsVersion;
+    }
+
+    /** This network plus every network it reaches through links into other dimensions (just this one without any). */
+    public List<PipeNetwork> linked() {
+        if (gates.isEmpty()) {
+            return List.of(this);
+        }
+        java.util.LinkedHashSet<PipeNetwork> seen = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<PipeNetwork> queue = new java.util.ArrayDeque<>();
+        seen.add(this);
+        queue.add(this);
+        while (!queue.isEmpty()) {
+            PipeNetwork net = queue.poll();
+            for (PipeBlockEntity gate : net.gates) {
+                PipeNetwork other = NetworkManager.acrossGate(gate, type);
+                if (other != null && seen.add(other)) {
+                    queue.add(other);
+                }
+            }
+        }
+        return new ArrayList<>(seen);
+    }
+
+    /** Whether some of the line can't be reached right now because its chunks aren't loaded. */
+    public boolean isCutOff() {
+        for (PipeNetwork net : linked()) {
+            if (net.cutOff) {
+                return true;
+            }
+            for (PipeBlockEntity gate : net.gates) {
+                if (NetworkManager.acrossGate(gate, type) == null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Called before each round of work, never in the middle of one. Networks without a link into another dimension
+     * return at once; linked ones collect the other side's outputs again when any network anywhere was rebuilt.
+     */
+    public void refreshOutputs() {
+        if (gates.isEmpty() || linkedAt == NetworkManager.topology()) {
+            return;
+        }
+        linkedAt = NetworkManager.topology();
+        List<Endpoint> all = new ArrayList<>();
+        for (PipeNetwork net : linked()) {
+            all.addAll(net.ownOutputs);
+        }
+        setOutputs(all);
+    }
+
+    void credit(@org.jetbrains.annotations.Nullable java.util.UUID owner, long items) {
+        manager.credit(owner, items);
     }
 
     void tick(long time) {
         if (inputs.isEmpty()) {
             return; // nothing pulls on this network: zero work
         }
+        refreshOutputs();
         int batch = Config.FLUID_INTERVAL.get();
         boolean batchTick = time % batch == 0;
         for (Endpoint src : inputs) {
@@ -114,16 +202,16 @@ public final class PipeNetwork {
                     continue;
                 }
                 switch (kind) {
-                    case ITEM -> src.finish(kind, time, ItemTransport.pull(this, src) > 0, src.tier().itemInterval());
+                    case ITEM -> src.finish(kind, time, ItemTransport.pull(this, src), src.tier().itemInterval());
                     case FLUID -> {
                         if (batchTick) {
-                            src.finish(kind, time, FluidTransport.pull(this, src, (long) src.tier().fluidPerTick() * batch) > 0, batch);
+                            src.finish(kind, time, FluidTransport.pull(this, src, (long) src.tier().fluidPerTick() * batch), batch);
                         }
                     }
-                    case ENERGY -> src.finish(kind, time, EnergyTransport.pull(this, src, src.tier().energyPerTick()) > 0, 1);
+                    case ENERGY -> src.finish(kind, time, EnergyTransport.pull(this, src, src.tier().energyPerTick()), 1);
                     case CHEMICAL -> {
                         if (batchTick && Chemicals.bridge() != null) {
-                            src.finish(kind, time, Chemicals.bridge().pull(this, src, src.tier().chemicalPerTick() * batch) > 0, batch);
+                            src.finish(kind, time, Chemicals.bridge().pull(this, src, src.tier().chemicalPerTick() * batch), batch);
                         }
                     }
                 }

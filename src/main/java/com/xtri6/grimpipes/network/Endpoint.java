@@ -42,6 +42,11 @@ public final class Endpoint {
     int slotCursor;
     /** Outputs ordered by priority, then by pipe distance from this end (built on first use). */
     private Endpoint[] nearest;
+    private int nearestVersion = -1;
+    /** Amount moved in the current second and in the one before it, per resource kind (for the network screen). */
+    private final long[] rateSecond = new long[KINDS];
+    private final long[] rateNow = new long[KINDS];
+    private final long[] rateLast = new long[KINDS];
     private final long[] nextRun = new long[KINDS];
     private final int[] backoff = new int[KINDS];
     private final long[] budgetWindow = new long[KINDS];
@@ -78,6 +83,49 @@ public final class Endpoint {
 
     public BlockPos target() {
         return target;
+    }
+
+    /** Whether both ends touch the same block (linked networks can reach into other dimensions). */
+    public boolean sameTarget(Endpoint other) {
+        return target.equals(other.target) && level() == other.level();
+    }
+
+    /** Input ends: how many of each item (or buckets of each fluid) must stay in the source. */
+    public int reserve() {
+        EndConfig cfg = config();
+        return cfg == null ? 0 : cfg.reserve();
+    }
+
+    // ---- What moved lately ----
+
+    /** Counts something that just moved through this end. */
+    public void record(ResourceKind kind, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        long time = level().getGameTime();
+        network.markMoved(time);
+        int k = kind.ordinal();
+        roll(k, time / 20);
+        rateNow[k] += amount;
+        if (input && kind == ResourceKind.ITEM) {
+            network.credit(pipe.owner(), amount);
+        }
+    }
+
+    private void roll(int k, long second) {
+        if (rateSecond[k] != second) {
+            rateLast[k] = rateSecond[k] == second - 1 ? rateNow[k] : 0;
+            rateNow[k] = 0;
+            rateSecond[k] = second;
+        }
+    }
+
+    /** Amount moved during the last full second. */
+    public long rate(ResourceKind kind) {
+        int k = kind.ordinal();
+        roll(k, level().getGameTime() / 20);
+        return rateLast[k];
     }
 
     public boolean isInput() {
@@ -181,7 +229,8 @@ public final class Endpoint {
     }
 
     private Endpoint[] nearest() {
-        if (nearest == null || nearest.length != network.outputs().size()) {
+        if (nearest == null || nearestVersion != network.outputsVersion()) {
+            nearestVersion = network.outputsVersion();
             it.unimi.dsi.fastutil.longs.Long2IntMap dist = network.distancesFrom(pipe);
             Endpoint[] arr = network.outputs().toArray(new Endpoint[0]);
             // Stable sort keeps the priority-group order the network already sorted by.
@@ -190,12 +239,17 @@ public final class Endpoint {
                 if (p != 0) {
                     return p;
                 }
-                return Integer.compare(dist.getOrDefault(a.pipe.getBlockPos().asLong(), Integer.MAX_VALUE),
-                        dist.getOrDefault(b.pipe.getBlockPos().asLong(), Integer.MAX_VALUE));
+                return Integer.compare(distanceTo(a, dist), distanceTo(b, dist));
             });
             nearest = arr;
         }
         return nearest;
+    }
+
+    /** Ends in another dimension always count as the furthest away. */
+    private int distanceTo(Endpoint other, it.unimi.dsi.fastutil.longs.Long2IntMap dist) {
+        return other.network != network ? Integer.MAX_VALUE
+                : dist.getOrDefault(other.pipe.getBlockPos().asLong(), Integer.MAX_VALUE - 1);
     }
 
     /** This end's filter and card, or null if never configured (pulls everything). */
@@ -253,10 +307,10 @@ public final class Endpoint {
         return time >= nextRun[kind.ordinal()];
     }
 
-    void finish(ResourceKind kind, long time, boolean moved, int interval) {
+    void finish(ResourceKind kind, long time, long moved, int interval) {
         int k = kind.ordinal();
-        if (moved) {
-            network.markMoved(time);
+        if (moved > 0) {
+            record(kind, moved);
             backoff[k] = 0;
             nextRun[k] = time + interval;
         } else {
@@ -287,8 +341,6 @@ public final class Endpoint {
 
     void spend(ResourceKind kind, long amount) {
         budgetUsed[kind.ordinal()] += amount;
-        if (amount > 0) {
-            network.markMoved(level().getGameTime());
-        }
+        record(kind, amount);
     }
 }

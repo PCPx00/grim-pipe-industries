@@ -79,6 +79,7 @@ public class ImprintItem extends Item {
         be.setMode(t, part.dir(), input ? ConnectionMode.INPUT : ConnectionMode.OUTPUT);
         EndConfig cfg = be.endConfig(t, part.dir());
         cfg.loadSettings(tag.getCompound("Settings"), registries);
+        com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.PASTE, 1);
         BlockPos pos = be.getBlockPos();
         player.level().playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.5f, 1.6f);
         player.displayClientMessage(Component.translatable("message.grimpipes.imprint.pasted", typeName)

@@ -19,6 +19,21 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new OverviewScreen(pos.immutable()));
     }
 
+    public static void openLine(BlockPos pos, com.xtri6.grimpipes.pipe.PipeType type) {
+        Minecraft.getInstance().setScreen(new LineScreen(pos.immutable(), type));
+    }
+
+    public static void openFilterLibrary(EndScreen from) {
+        Minecraft.getInstance().setScreen(new FilterLibraryScreen(from));
+    }
+
+    /** A network report arrived from the server. */
+    public static void showLine(com.xtri6.grimpipes.packet.Packets.LineInfo info) {
+        if (Minecraft.getInstance().screen instanceof LineScreen screen) {
+            screen.show(info);
+        }
+    }
+
     public static void openTagFilter(InteractionHand hand) {
         Minecraft.getInstance().setScreen(new TagFilterScreen(hand));
     }

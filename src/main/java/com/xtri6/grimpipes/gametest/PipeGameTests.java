@@ -983,4 +983,306 @@ public final class PipeGameTests {
         h.assertFalse(menu.clickMenuButton(player, com.xtri6.grimpipes.menu.EndMenu.BTN_STOCK_UP), "energy output took a stock limit");
         h.succeed();
     }
+
+    // ---- 1.6.0 ----
+
+    private static com.xtri6.grimpipes.network.LineReport.Status status(PipeBlockEntity be, PipeType type, Direction side) {
+        var net = NetworkManager.get((net.minecraft.server.level.ServerLevel) be.getLevel()).networkAt(be.getBlockPos(), type.ordinal());
+        if (net == null) {
+            return null;
+        }
+        for (var e : com.xtri6.grimpipes.network.LineReport.of(net)) {
+            if (e.end().pipe() == be && e.end().side() == side) {
+                return e.status();
+            }
+        }
+        return null;
+    }
+
+    private static void expect(GameTestHelper h, PipeBlockEntity be, Direction side, com.xtri6.grimpipes.network.LineReport.Status want) {
+        var got = status(be, PipeType.ITEM, side);
+        h.assertTrue(got == want, "status is " + got + ", expected " + want);
+    }
+
+    /** Leaves exactly the reserve, counted over several stacks, and only for each item on its own. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void reserveStaysInSource(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 2, 1, 0);
+        a.setItem(0, new ItemStack(Items.COAL, 30));
+        a.setItem(3, new ItemStack(Items.COAL, 30));
+        a.setItem(4, new ItemStack(Items.STICK, 10));
+        a.setItem(5, new ItemStack(Items.DIRT, 64));
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.ITEM, Direction.WEST, PipeTier.SOULFORGED);
+        p.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).setReserve(16);
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(count(a, Items.COAL) == 16, "coal left " + count(a, Items.COAL));
+            h.assertTrue(count(b, Items.COAL) == 44, "coal moved " + count(b, Items.COAL));
+            h.assertTrue(count(a, Items.STICK) == 10, "sticks were below the reserve but moved");
+            h.assertTrue(count(a, Items.DIRT) == 16 && count(b, Items.DIRT) == 48, "dirt split wrong");
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.RESERVED);
+            var tag = p.saveWithoutMetadata(h.getLevel().registryAccess());
+            PipeBlockEntity copy = new PipeBlockEntity(p.getBlockPos(), p.getBlockState());
+            copy.loadWithComponents(tag, h.getLevel().registryAccess());
+            h.assertTrue(copy.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).reserve() == 16, "reserve not saved");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void lineReportExplainsWhy(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        int t = PipeType.ITEM.ordinal();
+        p.setMode(t, Direction.WEST, ConnectionMode.INPUT);
+        EndConfig in = p.endConfig(t, Direction.WEST);
+        EndConfig out = p.endConfig(t, Direction.EAST);
+        h.runAfterDelay(5, () -> {
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.EMPTY);
+            expect(h, p, Direction.EAST, com.xtri6.grimpipes.network.LineReport.Status.IDLE);
+            in.setRedstone(com.xtri6.grimpipes.pipe.RedstoneMode.HIGH);
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.REDSTONE);
+            a.setItem(0, new ItemStack(Items.STICK, 64)); // held by redstone, so nothing races the checks below
+            in.setRedstone(com.xtri6.grimpipes.pipe.RedstoneMode.ALWAYS);
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.READY);
+            filter(p, PipeType.ITEM, Direction.WEST, FilterMode.BLACKLIST, Items.STICK);
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.FILTERED);
+            in.filter.setStackInSlot(0, ItemStack.EMPTY);
+            filter(p, PipeType.ITEM, Direction.EAST, FilterMode.WHITELIST, Items.DIAMOND);
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.REFUSED);
+            out.setMode(FilterMode.BLACKLIST);
+            b.setItem(0, new ItemStack(Items.STICK, 8));
+            out.setStock(8);
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.STOCKED);
+            expect(h, p, Direction.EAST, com.xtri6.grimpipes.network.LineReport.Status.STOCKED);
+            out.setStock(0);
+            for (int i = 0; i < b.getContainerSize(); i++) {
+                b.setItem(i, new ItemStack(Items.DIRT, 64));
+            }
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.FULL);
+            expect(h, p, Direction.EAST, com.xtri6.grimpipes.network.LineReport.Status.FULL);
+            h.assertTrue(count(a, Items.STICK) == 64, "looking at the line moved something");
+            b.clearContent();
+        });
+        h.runAfterDelay(50, () -> {
+            expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.MOVING);
+            var info = com.xtri6.grimpipes.packet.Packets.lineInfo(p, t);
+            h.assertTrue(info.pipes() == 1 && info.totalEnds() == 2 && !info.cutOff(), "wrong totals: " + info);
+            h.assertTrue(info.ends().get(0).input() && info.ends().get(0).rates()[0] == 8, "rate " + info.ends().get(0).rates()[0]);
+            h.assertTrue(info.ends().get(1).rates()[0] == 8, "output rate " + info.ends().get(1).rates()[0]);
+            var buf = io.netty.buffer.Unpooled.buffer();
+            com.xtri6.grimpipes.packet.Packets.LineInfo.CODEC.encode(buf, info);
+            var back = com.xtri6.grimpipes.packet.Packets.LineInfo.CODEC.decode(buf);
+            h.assertTrue(back.ends().size() == 2 && back.ends().get(1).rates()[0] == 8 && buf.readableBytes() == 0, "packet mangled");
+            h.succeed();
+        });
+    }
+
+    private static final BlockPos NETHER = new BlockPos(4008, 200, 4008);
+
+    /** Overworld chest -> Abyssal Soul Link -> Nether chest at different coordinates, then breaking it frees both ends. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void abyssalLinkCrossesDimensions(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        h.assertTrue(nether != null, "no nether");
+        nether.setChunkForced(NETHER.getX() >> 4, NETHER.getZ() >> 4, true);
+        nether.getChunk(NETHER);
+        Container a = chest(h, 0, 1, 0);
+        a.setItem(0, new ItemStack(Items.QUARTZ, 48));
+        PipeBlockEntity here = pipe(h, 1, 1, 0, PipeType.ITEM);
+        here.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        nether.setBlockAndUpdate(NETHER, Registration.PIPE.get().defaultBlockState());
+        nether.setBlockAndUpdate(NETHER.east(), Blocks.CHEST.defaultBlockState());
+        PipeBlockEntity there = (PipeBlockEntity) nether.getBlockEntity(NETHER);
+        there.addType(PipeType.ITEM);
+        Container far = (Container) nether.getBlockEntity(NETHER.east());
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack plain = new ItemStack(Registration.SOUL_LINK.get());
+        com.xtri6.grimpipes.item.SoulLinkItem.use(plain, here, player);
+        com.xtri6.grimpipes.item.SoulLinkItem.use(plain, there, player);
+        h.assertTrue(here.link() == null, "a normal Soul Link crossed dimensions");
+        ItemStack link = new ItemStack(Registration.ABYSSAL_LINK.get());
+        com.xtri6.grimpipes.item.SoulLinkItem.use(link, here, player);
+        com.xtri6.grimpipes.item.SoulLinkItem.use(link, there, player);
+        h.assertTrue(here.link() != null && here.link().pos().equals(NETHER) && here.soulLink() == null, "not linked");
+        var tag = here.saveWithoutMetadata(h.getLevel().registryAccess());
+        h.assertTrue(tag.getString("SoulLinkDim").equals("minecraft:the_nether"), "dimension not saved");
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(count(far, Items.QUARTZ) == 48, "nether chest has " + count(far, Items.QUARTZ));
+            var info = com.xtri6.grimpipes.packet.Packets.lineInfo(here, PipeType.ITEM.ordinal());
+            h.assertTrue(info.pipes() == 2 && info.ends().size() == 2 && !info.cutOff(), "line info misses the other side: " + info);
+            // A rebuild on the far side is picked up by itself.
+            nether.setBlockAndUpdate(NETHER.above(), Blocks.CHEST.defaultBlockState());
+            there.refreshConnections();
+            there.endConfig(PipeType.ITEM.ordinal(), Direction.UP).setPriority(5);
+            a.setItem(0, new ItemStack(Items.BLAZE_ROD, 8));
+        });
+        h.runAfterDelay(300, () -> {
+            h.assertTrue(count((Container) nether.getBlockEntity(NETHER.above()), Items.BLAZE_ROD) == 8, "priority change across the link ignored");
+            nether.removeBlock(NETHER, false);
+            h.assertTrue(here.link() == null, "breaking the far pipe left the link");
+            a.setItem(0, new ItemStack(Items.BLAZE_ROD, 8));
+        });
+        h.runAfterDelay(360, () -> {
+            h.assertTrue(count(a, Items.BLAZE_ROD) == 8, "items left through a broken link");
+            nether.removeBlock(NETHER.east(), false);
+            nether.removeBlock(NETHER.above(), false);
+            nether.setChunkForced(NETHER.getX() >> 4, NETHER.getZ() >> 4, false);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void spoolLaysPipesFromInventory(GameTestHelper h) {
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.FLUID), 10));
+        var path = com.xtri6.grimpipes.item.SpoolItem.path(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(5, 1, 2)));
+        h.assertTrue(path.size() == 8, "path has " + path.size());
+        h.setBlock(new BlockPos(3, 1, 0), Blocks.STONE);
+        boolean overStone = path.contains(h.absolutePos(new BlockPos(3, 1, 0)));
+        int blocked = com.xtri6.grimpipes.item.SpoolItem.lay(h.getLevel(), player, path, PipeType.FLUID);
+        h.assertTrue(!overStone || blocked == -1, "laid pipes through stone");
+        h.setBlock(new BlockPos(3, 1, 0), Blocks.AIR);
+        int laid = overStone ? com.xtri6.grimpipes.item.SpoolItem.lay(h.getLevel(), player, path, PipeType.FLUID) : blocked;
+        h.assertTrue(laid == 8, "laid " + laid);
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.FLUID) == 2, "wrong number of pipes used");
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.lay(h.getLevel(), player, path, PipeType.ITEM) == -1, "laid pipes the player doesn't have");
+        h.runAfterDelay(5, () -> {
+            PipeBlockEntity be = (PipeBlockEntity) h.getLevel().getBlockEntity(path.get(0));
+            var net = NetworkManager.get(h.getLevel()).networkAt(path.get(0), PipeType.FLUID.ordinal());
+            h.assertTrue(net != null && net.members().size() == 8, "line isn't one network");
+            h.assertTrue(player.getUUID().equals(be.owner()), "owner not set");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void spoolSwapKeepsSettings(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 4, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        pipe(h, 2, 1, 0, PipeType.ITEM, PipeType.FLUID);
+        pipe(h, 3, 1, 0, PipeType.ITEM);
+        p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.ITEM, Direction.WEST, PipeTier.WRAITHBOUND);
+        filter(p, PipeType.ITEM, Direction.WEST, FilterMode.WHITELIST, Items.APPLE);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.OMNI), 2));
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.swap(p, new PipeGeometry.Hit(PipeGeometry.PartKind.CORE, null, PipeType.ITEM.ordinal(), 0), player) == 0,
+                "swapped without enough pipes");
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.OMNI), 2));
+        int n = com.xtri6.grimpipes.item.SpoolItem.swap(p, new PipeGeometry.Hit(PipeGeometry.PartKind.CORE, null, PipeType.ITEM.ordinal(), 0), player);
+        h.assertTrue(n == 3, "swapped " + n);
+        int o = PipeType.OMNI.ordinal();
+        h.assertTrue(p.has(PipeType.OMNI) && !p.has(PipeType.ITEM) && p.mode(o, Direction.WEST) == ConnectionMode.INPUT, "mode lost");
+        h.assertTrue(p.endTier(o, Direction.WEST) == PipeTier.WRAITHBOUND, "card lost");
+        h.assertTrue(p.endConfig(o, Direction.WEST).mode() == FilterMode.WHITELIST, "filter lost");
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.OMNI) == 1
+                && com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.ITEM) == 3, "pipes not traded one for one");
+        a.setItem(0, new ItemStack(Items.APPLE, 20));
+        a.setItem(1, new ItemStack(Items.DIRT, 20));
+        h.succeedWhen(() -> h.assertTrue(count(b, Items.APPLE) == 20 && count(b, Items.DIRT) == 0, "swapped line doesn't work"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void sneakDyePaintsWholeLine(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) {
+            pipe(h, x, 1, 0, PipeType.ITEM);
+        }
+        pipe(h, 5, 1, 0, PipeType.ITEM).setPaint(3); // already another color: joined to the unpainted ones, but not part of the line
+        PipeBlockEntity apart = pipe(h, 0, 1, 3, PipeType.ITEM);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE));
+        realClick(h, player, new BlockPos(2, 1, 0), Direction.UP, true);
+        int red = net.minecraft.world.item.DyeColor.RED.getId() + 1;
+        for (int x = 0; x < 5; x++) {
+            PipeBlockEntity be = h.getBlockEntity(new BlockPos(x, 1, 0));
+            h.assertTrue(be.paint() == red, "pipe " + x + " has paint " + be.paint());
+        }
+        h.assertTrue(((PipeBlockEntity) h.getBlockEntity(new BlockPos(5, 1, 0))).paint() == 3, "repainted a pipe of another color");
+        h.assertTrue(apart.paint() == 0, "painted a separate line");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void savedFiltersSurviveSharing(GameTestHelper h) {
+        var reg = h.getLevel().registryAccess();
+        ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
+        worn.setDamageValue(7);
+        ItemStack named = new ItemStack(Items.STICK);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("a } \"quote\""));
+        var f = new com.xtri6.grimpipes.block.SavedFilter("My \"ores\" } 矿", FilterMode.VOID, true,
+                java.util.List.of(new ItemStack(Items.DIAMOND), tagFilter("#c:ingots @mekanism"), worn, named));
+        String text = f.toText(reg);
+        var back = com.xtri6.grimpipes.block.SavedFilter.fromText("look at this: ```" + text + "``` nice", reg);
+        h.assertTrue(back != null && back.name().equals(f.name()) && back.mode() == FilterMode.VOID && back.exact(), "lost settings: " + text);
+        h.assertTrue(back.items().size() == 4, "lost items: " + text);
+        for (int i = 0; i < 4; i++) {
+            h.assertTrue(ItemStack.isSameItemSameComponents(back.items().get(i), f.items().get(i)), "item " + i + " changed: " + text);
+        }
+        for (String bad : new String[]{"", "hello", "grimfilter{", "grimfilter{}", "grimfilter{mode:\"nope\",items:[]}", "grimfilter{{{}}}"}) {
+            h.assertTrue(com.xtri6.grimpipes.block.SavedFilter.fromText(bad, reg) == null, "accepted " + bad);
+        }
+        // Loading it into an Output end: everything but Void, which only works on Inputs.
+        chest(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var menu = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ITEM, Direction.EAST);
+        menu.applyFilter(back);
+        EndConfig cfg = p.endConfig(PipeType.ITEM.ordinal(), Direction.EAST);
+        h.assertTrue(cfg.mode() == FilterMode.BLACKLIST && cfg.matchComponents(), "mode on output is " + cfg.mode());
+        h.assertTrue(cfg.filter.getStackInSlot(1).is(Registration.TAG_FILTER.get()) && cfg.filter.getStackInSlot(4).isEmpty(), "items not loaded");
+        menu.setFilterEntry(8, new ItemStack(Items.EGG, 16));
+        menu.setFilterEntry(9, new ItemStack(Items.EGG));
+        menu.setFilterEntry(-1, new ItemStack(Items.EGG));
+        h.assertTrue(cfg.filter.getStackInSlot(8).getCount() == 1, "dragged item not stored as a marker");
+        h.assertTrue(p.contentsAsItems().size() == 1, "filter markers would drop as real items");
+        h.succeed();
+    }
+
+    /** Every advancement loads, only one is a challenge, and deeds complete the right ones. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void advancementsRewardDeeds(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        int total = 0;
+        int challenges = 0;
+        for (var a : server.getAdvancements().getAllAdvancements()) {
+            if (a.id().getNamespace().equals(GrimPipes.MODID) && a.value().display().isPresent()) {
+                total++;
+                challenges += a.value().display().get().getType() == net.minecraft.advancements.AdvancementType.CHALLENGE ? 1 : 0;
+            }
+        }
+        h.assertTrue(total == 19 && challenges == 1, total + " advancements, " + challenges + " challenges");
+        var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "deedtest"), net.minecraft.server.level.ClientInformation.createDefault());
+        java.util.function.Predicate<String> has = id -> player.getAdvancements().getOrStartProgress(server.getAdvancements().get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, id))).isDone();
+        com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.CARD, PipeTier.WRAITHBOUND.ordinal());
+        h.assertTrue(has.test("wraithbound") && !has.test("soulforged"), "card deed");
+        com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.ITEMS_MOVED, 1_000_000);
+        h.assertTrue(has.test("million_souls") && !has.test("endless_harvest"), "items deed");
+        com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.BUNDLE, 4);
+        h.assertTrue(!has.test("every_flow"), "four strands were enough");
+        var recipes = server.getRecipeManager();
+        for (String r : new String[]{"reaper_spool", "abyssal_soul_link"}) {
+            h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, r)).isPresent(), r + " has no recipe");
+        }
+        h.succeed();
+    }
+
+    /** Items are credited to whoever placed the pipe that pulled them. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void movedItemsCreditTheOwner(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        chest(h, 2, 1, 0);
+        a.setItem(0, new ItemStack(Items.STICK, 40));
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        java.util.UUID who = java.util.UUID.randomUUID();
+        p.setOwner(who);
+        p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        h.succeedWhen(() -> h.assertTrue(com.xtri6.grimpipes.network.PipeStats.total(h.getLevel().getServer(), who) == 40, "not credited yet"));
+    }
 }

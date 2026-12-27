@@ -17,7 +17,7 @@
 <li>Every pipe uses the <strong>same casing size</strong>. Shared strands show as neat <strong>colored bands</strong>, always in the same order, so a bundle lines up perfectly with a single pipe.</li>
 <li>Each arm only shows the strands that actually go that way.</li>
 <li>Sneak-right-click the face of a chest that already has a pipe in front of it to add another strand there directly.</li>
-<li><strong>Paint:</strong> right-click a pipe with any dye. Different colors never join, so lines can run side by side. Unpainted pipes join any color.</li>
+<li><strong>Paint:</strong> right-click a pipe with any dye. Different colors never join, so lines can run side by side. Unpainted pipes join any color. Sneak-click to paint the whole line at once.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/03_macro_bundle.png" alt="Bundle close-up" width="900"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_ends.gif" alt="Input ends and filters" width="900"></p>
@@ -32,7 +32,9 @@
 <p><strong>Empty-hand right-click an Input end</strong> to open its screen:</p>
 <ul>
 <li><strong>Speed card slot:</strong> drop a card in or take it out, and see the exact speed that end runs at.</li>
-<li><strong>9-slot filter:</strong> click with an item to add it (your item isn't used up). Buckets filter fluids.</li>
+<li><strong>9-slot filter:</strong> click with an item to add it (your item isn't used up), or drag items and fluids in from <strong>EMI</strong> or <strong>JEI</strong>. Buckets filter fluids.</li>
+<li><strong>Keep:</strong> always leave this many of each item (or buckets of each fluid) in the block it pulls from.</li>
+<li><strong>Saved filters:</strong> name a filter, load it into any end, copy it as text to share, or paste one you were sent.</li>
 <li><strong>Whitelist</strong>, <strong>Blacklist</strong> or <strong>Void</strong> (pull everything and delete what's in the filter).</li>
 <li><strong>Redstone control:</strong> <em>Always on</em>, <em>Needs signal</em> or <em>Stops with signal</em>.</li>
 <li><strong>Distribution:</strong> <em>Round-robin</em>, <em>Nearest first</em> or <em>Random</em>.</li>
@@ -40,20 +42,23 @@
 </ul>
 <p><strong>Empty-hand right-click an Output end</strong> to set a <strong>priority</strong> (higher fills first, equal priorities share round-robin) a <strong>Whitelist / Blacklist</strong> filter, and a <strong>stock limit</strong> (keep at most this many of each item in that block), so one line can sort items and fluids into the right chests and keep machines topped up without flooding them.</p>
 <p><strong>Sneak-click a pipe with an empty hand</strong> to see every end of that block in one screen. Click an end there to open it, right-click to switch Input / Output.</p>
+<p><strong>Click a strand's name in that screen</strong> to open the <strong>network screen</strong>: every end on the line, what each one moved in the last second, and <strong>why the others are stuck</strong> (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world.</p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/08_gui.png" alt="Input end screen" width="420"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_tools.gif" alt="Sorting and power tools" width="900"></p>
 <ul>
 <li><strong>Exact match</strong> (book button on every filter): off ignores enchantments, damage and contents; on must match exactly.</li>
 <li><strong>Reaper Tag Filter:</strong> put it in a filter slot and type rules: <code>#c:ingots</code>, <code>#c:ores/*</code>, <code>@mekanism</code>, <code>*_log</code>. It shows what it matches as you type, and works for fluids too.</li>
+<li><strong>Reaper Spool:</strong> click where a line starts, then where it ends, and it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay.</li>
 <li><strong>Reaper Imprint:</strong> sneak-click an end to copy its settings, then click other ends to paste them. Handy for big sorting walls.</li>
 </ul>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_extras.gif" alt="Links, facades and help" width="900"></p>
 <ul>
 <li><strong>Soul Link:</strong> click one pipe, then another anywhere in the same dimension, and their networks become one with no pipes in between. Both ends must be loaded. Reusable.</li>
+<li><strong>Abyssal Soul Link:</strong> the late-game version, which also joins pipes in <strong>different dimensions</strong>. Things move while both ends are loaded, so keep a chunk loader at the far end.</li>
 <li><strong>Facades:</strong> sneak-right-click a pipe with a full block to hide it inside. It keeps working; the wrench takes the block back.</li>
-<li><strong>Reaper Field Guide:</strong> a 13-page in-game book that teaches the whole mod, including how to read pipes with Jade or WTHIT.</li>
-<li><strong>Advancements:</strong> a Grim Pipe Industries tab with five everyday ones (First Connection, Hands On, Copy Cat, Picky Eater, Read the Manual) and five legendary ones (Full Spectrum, Soulforged, Wraithbound, Soul Tied, and the challenge <strong>Every Flow</strong>: hold all five pipe types at once).</li>
-<li><strong>Jade</strong> and <strong>WTHIT</strong> tooltips show each pipe's real name (Item Pipe, Fluid Pipe and so on), its strands, paint and Soul Link, and the settings of the end you're looking at. <strong>JEI</strong> info pages cover every item.</li>
+<li><strong>Reaper Field Guide:</strong> a 17-page in-game book that teaches the whole mod.</li>
+<li><strong>Advancements:</strong> 18 of them, for doing things: sorting into ten filtered chests, linking two dimensions, building a 1,000-pipe network. The one challenge, <strong>The Endless Harvest</strong>, takes 100,000,000 items.</li>
+<li><strong>Jade</strong> and <strong>WTHIT</strong> tooltips show each pipe's real name (Item Pipe, Fluid Pipe and so on), its strands, paint and Soul Link, and the settings of the end you're looking at. <strong>EMI</strong> and <strong>JEI</strong> info pages cover every item.</li>
 <li>On servers, the screens show the <strong>server's</strong> speeds.</li>
 <li>Translated into Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.</li>
 </ul>
@@ -82,7 +87,7 @@
 <ul>
 <li>Minecraft <strong>1.21.1</strong>, NeoForge <strong>21.1.0+</strong></li>
 <li>Optional: <strong>Mekanism 10.7+</strong> for the Chemical Pipe. Like Mekanism's own tubes, set the machine's side configuration to Output on the side you pull from.</li>
-<li>Optional: <strong>Jade</strong> or <strong>WTHIT</strong>, <strong>JEI</strong>, <strong>Grim Soul Industries</strong>.</li>
+<li>Optional: <strong>Jade</strong> or <strong>WTHIT</strong>, <strong>EMI</strong> or <strong>JEI</strong>, <strong>Grim Soul Industries</strong>.</li>
 <li>Needed on <strong>both client and server</strong>.</li>
 </ul>
 <p>Works with anything that uses the standard NeoForge item, fluid and energy capabilities. Checked on a real server with <strong>Create, AE2, Refined Storage, Mekanism, Powah, Industrial Foregoing, EnderIO and Grim Soul Industries</strong> loaded together: items, fluids, energy and Liquid Experience go into and out of their storage and machines. A scripted play session on the same server builds a full sorting wall through real clicks and screens and checks every item lands where it should.</p>

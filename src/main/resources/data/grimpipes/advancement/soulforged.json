@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:wraithbound",
   "display": {
     "icon": {
       "id": "grimpipes:soulforged_upgrade"
@@ -14,22 +15,16 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_items": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:soulforged_upgrade"
-            ]
-          }
-        ]
+        "deed": "card",
+        "min": 4
       }
     }
   },
   "rewards": {
-    "experience": 300
+    "experience": 400
   }
 }

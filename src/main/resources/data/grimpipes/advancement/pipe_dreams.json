@@ -1,0 +1,30 @@
+{
+  "parent": "grimpipes:long_haul",
+  "display": {
+    "icon": {
+      "id": "grimpipes:energy_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.pipe_dreams.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.pipe_dreams.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "line_size",
+        "min": 1000
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

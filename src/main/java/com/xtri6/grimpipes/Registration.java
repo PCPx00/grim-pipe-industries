@@ -9,10 +9,12 @@ import com.xtri6.grimpipes.item.FieldGuideItem;
 import com.xtri6.grimpipes.item.ImprintItem;
 import com.xtri6.grimpipes.item.PipeItem;
 import com.xtri6.grimpipes.item.SoulLinkItem;
+import com.xtri6.grimpipes.item.SpoolItem;
 import com.xtri6.grimpipes.item.TagFilterItem;
 import com.xtri6.grimpipes.item.UpgradeItem;
 import com.xtri6.grimpipes.item.WrenchItem;
 import com.xtri6.grimpipes.menu.EndMenu;
+import com.xtri6.grimpipes.network.Deeds;
 import com.xtri6.grimpipes.pipe.PipeTier;
 import com.xtri6.grimpipes.pipe.PipeType;
 
@@ -48,6 +50,8 @@ public final class Registration {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
     public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(MODID);
+    public static final DeferredRegister<net.minecraft.advancements.CriterionTrigger<?>> TRIGGERS =
+            DeferredRegister.create(Registries.TRIGGER_TYPE, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     /** Tag other mods use for their wrenches; any wrench in it can configure Reaper pipes. */
@@ -96,7 +100,17 @@ public final class Registration {
 
     public static final DeferredItem<TagFilterItem> TAG_FILTER = ITEMS.register("tag_filter", () -> new TagFilterItem(new Item.Properties()));
     public static final DeferredItem<ImprintItem> IMPRINT = ITEMS.register("reaper_imprint", () -> new ImprintItem(new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<SoulLinkItem> SOUL_LINK = ITEMS.register("soul_link", () -> new SoulLinkItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<SoulLinkItem> SOUL_LINK = ITEMS.register("soul_link", () -> new SoulLinkItem(new Item.Properties().stacksTo(1), false));
+    public static final DeferredItem<SoulLinkItem> ABYSSAL_LINK = ITEMS.register("abyssal_soul_link",
+            () -> new SoulLinkItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant(), true));
+
+    /** Where the line a Reaper Spool is laying starts. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> SPOOL_START =
+            COMPONENTS.registerComponentType("spool_start", b -> b.persistent(net.minecraft.core.GlobalPos.CODEC)
+                    .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
+    public static final DeferredItem<SpoolItem> SPOOL = ITEMS.register("reaper_spool", () -> new SpoolItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredHolder<net.minecraft.advancements.CriterionTrigger<?>, Deeds> DEEDS = TRIGGERS.register("deed", Deeds::new);
     public static final DeferredItem<FieldGuideItem> FIELD_GUIDE = ITEMS.register("field_guide", () -> new FieldGuideItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
@@ -107,9 +121,11 @@ public final class Registration {
                     output.accept(PIPE_ITEMS.get(type).get());
                 }
                 output.accept(WRENCH.get());
+                output.accept(SPOOL.get());
                 output.accept(TAG_FILTER.get());
                 output.accept(IMPRINT.get());
                 output.accept(SOUL_LINK.get());
+                output.accept(ABYSSAL_LINK.get());
                 output.accept(FIELD_GUIDE.get());
                 for (PipeTier tier : PipeTier.VALUES) {
                     if (tier != PipeTier.HOLLOW) {
@@ -129,6 +145,7 @@ public final class Registration {
         BLOCK_ENTITIES.register(bus);
         MENUS.register(bus);
         COMPONENTS.register(bus);
+        TRIGGERS.register(bus);
         TABS.register(bus);
     }
 

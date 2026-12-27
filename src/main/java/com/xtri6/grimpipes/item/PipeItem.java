@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.compat.Chemicals;
+import com.xtri6.grimpipes.network.Deeds;
 import com.xtri6.grimpipes.pipe.PipeTier;
 import com.xtri6.grimpipes.pipe.PipeType;
 import com.xtri6.grimpipes.pipe.ResourceKind;
@@ -66,6 +67,8 @@ public class PipeItem extends BlockItem {
                 && level.getBlockEntity(front) instanceof PipeBlockEntity be && !be.has(type)) {
             if (!level.isClientSide) {
                 be.addType(type);
+                Deeds.done(context.getPlayer(), Deeds.PLACE + "_" + type.id(), 1);
+                Deeds.done(context.getPlayer(), Deeds.BUNDLE, be.types().size());
                 context.getItemInHand().consume(1, context.getPlayer());
                 level.playSound(null, front, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1f, 1.1f);
             }

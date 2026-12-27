@@ -22,6 +22,11 @@ public final class JeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        registration.addGhostIngredientHandler(com.xtri6.grimpipes.client.EndScreen.class, new JeiFilterDrop());
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration registration) {
         List<ItemStack> pipes = PipeType.VALUES.length == 0 ? List.of()
                 : java.util.Arrays.stream(PipeType.VALUES).map(t -> new ItemStack(Registration.pipeItem(t))).toList();
@@ -29,6 +34,8 @@ public final class JeiPlugin implements IModPlugin {
         List<ItemStack> cards = java.util.Arrays.stream(PipeTier.VALUES).filter(t -> t != PipeTier.HOLLOW)
                 .map(t -> new ItemStack(Registration.UPGRADES.get(t).get())).toList();
         registration.addItemStackInfo(cards, Component.translatable("jei.grimpipes.upgrade"));
+        registration.addItemStackInfo(new ItemStack(Registration.SPOOL.get()), Component.translatable("jei.grimpipes.spool"));
+        registration.addItemStackInfo(new ItemStack(Registration.ABYSSAL_LINK.get()), Component.translatable("jei.grimpipes.abyssal"));
         registration.addItemStackInfo(new ItemStack(Registration.WRENCH.get()), Component.translatable("jei.grimpipes.wrench"));
         registration.addItemStackInfo(new ItemStack(Registration.TAG_FILTER.get()), Component.translatable("jei.grimpipes.tag_filter"));
         registration.addItemStackInfo(new ItemStack(Registration.IMPRINT.get()), Component.translatable("jei.grimpipes.imprint"));

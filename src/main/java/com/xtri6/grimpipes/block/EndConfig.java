@@ -37,6 +37,8 @@ public final class EndConfig {
     private int priority;
     /** Output ends: keep at most this many of each item (or buckets of each fluid) in the target; 0 = no limit. */
     private int stock;
+    /** Input ends: always leave this many of each item (or buckets of each fluid) in the source; 0 = take everything. */
+    private int reserve;
     private Distribution distribution = Distribution.ROUND_ROBIN;
     private boolean matchComponents;
     private boolean filterEmpty = true;
@@ -115,6 +117,22 @@ public final class EndConfig {
         }
     }
 
+    public int reserve() {
+        return reserve;
+    }
+
+    public void setReserve(int reserve) {
+        int clamped = Math.max(0, Math.min(MAX_STOCK, reserve));
+        if (clamped != this.reserve) {
+            this.reserve = clamped;
+            onChanged.run();
+        }
+    }
+
+    public boolean hasFilter() {
+        return !filterEmpty;
+    }
+
     /** Input ends: how pulled things are spread over outputs of equal priority. */
     public Distribution distribution() {
         return distribution;
@@ -150,7 +168,7 @@ public final class EndConfig {
 
     public boolean isDefault() {
         return card.getStackInSlot(0).isEmpty() && filterEmpty && mode == FilterMode.BLACKLIST
-                && redstone == RedstoneMode.ALWAYS && priority == 0 && stock == 0
+                && redstone == RedstoneMode.ALWAYS && priority == 0 && stock == 0 && reserve == 0
                 && distribution == Distribution.ROUND_ROBIN && !matchComponents;
     }
 
@@ -259,6 +277,9 @@ public final class EndConfig {
         if (stock > 0) {
             tag.putInt("Stock", stock);
         }
+        if (reserve > 0) {
+            tag.putInt("Reserve", reserve);
+        }
         tag.putInt("Distribution", distribution.ordinal());
         tag.putBoolean("MatchComponents", matchComponents);
         return tag;
@@ -278,6 +299,7 @@ public final class EndConfig {
         priority = Math.max(MIN_PRIORITY, Math.min(MAX_PRIORITY, tag.getInt("Priority")));
         distribution = Distribution.byIndex(tag.getInt("Distribution"));
         stock = Math.max(0, Math.min(MAX_STOCK, tag.getInt("Stock")));
+        reserve = Math.max(0, Math.min(MAX_STOCK, tag.getInt("Reserve")));
         matchComponents = tag.getBoolean("MatchComponents");
         refreshFilterEmpty();
     }

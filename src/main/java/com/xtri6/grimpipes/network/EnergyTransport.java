@@ -42,7 +42,7 @@ final class EnergyTransport {
                 int receivers = n;
                 for (int i = 0; i < n && remaining > 0; i++) {
                     Endpoint dest = src != null ? src.groupDest(g, i) : net.groupOutput(g, cursor, i);
-                    if (src != null && dest.target().equals(src.target())) {
+                    if (src != null && dest.sameTarget(src)) {
                         receivers--;
                         continue;
                     }
@@ -64,6 +64,7 @@ final class EnergyTransport {
                     if (given < taken && source != null) {
                         source.receiveEnergy(taken - given, false);
                     }
+                    dest.record(com.xtri6.grimpipes.pipe.ResourceKind.ENERGY, given);
                     moved += given;
                     remaining -= taken;
                 }
@@ -73,6 +74,7 @@ final class EnergyTransport {
     }
 
     static int route(PipeNetwork net, @Nullable Endpoint from, int amount, boolean simulate) {
+        net.refreshOutputs();
         int n = net.outputs().size();
         if (n == 0 || amount <= 0) {
             return 0;
@@ -81,7 +83,7 @@ final class EnergyTransport {
             int total = 0;
             for (int i = 0; i < n && total < amount; i++) {
                 Endpoint dest = net.outputAt(0, i);
-                if (from != null && dest.target().equals(from.target())) {
+                if (from != null && dest.sameTarget(from)) {
                     continue;
                 }
                 IEnergyStorage to = dest.energy();

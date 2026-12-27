@@ -56,6 +56,14 @@ final class FluidTransport {
         if (decision == Decision.BLOCK) {
             return 0;
         }
+        int reserve = src.reserve();
+        if (reserve > 0) {
+            long spare = held(from, want) - reserve * 1000L;
+            if (spare <= 0) {
+                return 0; // only the reserve is left
+            }
+            want = want.copyWithAmount((int) Math.min(want.getAmount(), spare));
+        }
         FluidStack available = from.drain(want, FluidAction.SIMULATE);
         if (available.isEmpty()) {
             return 0;
@@ -68,7 +76,7 @@ final class FluidTransport {
         int n = net.outputs().size();
         for (int i = 0; i < n && remaining > 0; i++) {
             Endpoint dest = src.dest(i);
-            if (dest.target().equals(src.target())) {
+            if (dest.sameTarget(src)) {
                 continue;
             }
             IFluidHandler to = dest.fluids();
@@ -94,13 +102,27 @@ final class FluidTransport {
             if (filled < drained.getAmount()) {
                 from.fill(drained.copyWithAmount(drained.getAmount() - filled), FluidAction.EXECUTE);
             }
+            dest.record(ResourceKind.FLUID, filled);
             moved += filled;
             remaining -= filled;
         }
         return moved;
     }
 
+    /** How much of a fluid a block holds over all its tanks. */
+    static long held(IFluidHandler from, FluidStack fluid) {
+        long have = 0;
+        for (int t = 0; t < from.getTanks(); t++) {
+            FluidStack in = from.getFluidInTank(t);
+            if (FluidStack.isSameFluidSameComponents(in, fluid)) {
+                have += in.getAmount();
+            }
+        }
+        return have;
+    }
+
     static int route(PipeNetwork net, @Nullable Endpoint from, FluidStack resource, FluidAction action) {
+        net.refreshOutputs();
         int n = net.outputs().size();
         if (n == 0 || resource.isEmpty()) {
             return 0;
@@ -110,7 +132,7 @@ final class FluidTransport {
         int total = 0;
         for (int i = 0; i < n && remaining > 0; i++) {
             Endpoint dest = net.outputAt(cursor, i);
-            if (from != null && dest.target().equals(from.target())) {
+            if (from != null && dest.sameTarget(from)) {
                 continue;
             }
             IFluidHandler to = dest.fluids();
@@ -122,6 +144,9 @@ final class FluidTransport {
                 continue;
             }
             int filled = to.fill(resource.copyWithAmount(room), action);
+            if (action.execute()) {
+                dest.record(ResourceKind.FLUID, filled);
+            }
             total += filled;
             remaining -= filled;
         }

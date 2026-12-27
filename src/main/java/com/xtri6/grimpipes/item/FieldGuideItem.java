@@ -22,6 +22,8 @@ public class FieldGuideItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide) {
             com.xtri6.grimpipes.client.ClientHooks.openGuide();
+        } else {
+            com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.READ_GUIDE, 1);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }

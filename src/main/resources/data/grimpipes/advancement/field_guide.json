@@ -1,4 +1,5 @@
 {
+  "parent": "grimpipes:root",
   "display": {
     "icon": {
       "id": "grimpipes:field_guide"
@@ -14,18 +15,11 @@
     "announce_to_chat": false,
     "hidden": false
   },
-  "parent": "grimpipes:root",
   "criteria": {
     "has_item": {
-      "trigger": "minecraft:inventory_changed",
+      "trigger": "grimpipes:deed",
       "conditions": {
-        "items": [
-          {
-            "items": [
-              "grimpipes:field_guide"
-            ]
-          }
-        ]
+        "deed": "read_guide"
       }
     }
   }

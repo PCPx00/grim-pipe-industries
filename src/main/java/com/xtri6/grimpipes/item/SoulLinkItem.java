@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import com.xtri6.grimpipes.Config;
 import com.xtri6.grimpipes.Registration;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
+import com.xtri6.grimpipes.network.Deeds;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -31,13 +32,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 
 /**
- * Soul Link: joins two pipes in the same dimension without pipes in between. Click one pipe, then another;
+ * Soul Link: joins two pipes in the same dimension without pipes in between (the Abyssal one, in any two). Click one pipe, then another;
  * every strand both pipes hold becomes one network. Sneak-click a linked pipe to break its link.
  * Both pipes must be loaded for the link to carry anything, since pipes never load chunks.
  */
 public class SoulLinkItem extends Item {
-    public SoulLinkItem(Properties properties) {
+    /** Abyssal Soul Links also join pipes in different dimensions. */
+    private final boolean crossDimension;
+
+    public SoulLinkItem(Properties properties, boolean crossDimension) {
         super(properties);
+        this.crossDimension = crossDimension;
     }
 
     @Nullable
@@ -72,60 +77,65 @@ public class SoulLinkItem extends Item {
         if (level == null) {
             return;
         }
+        SoulLinkItem item = (SoulLinkItem) stack.getItem();
         if (player.isShiftKeyDown()) {
-            BlockPos old = be.soulLink();
-            if (old == null) {
+            if (be.link() == null) {
                 player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.none").withStyle(ChatFormatting.GRAY), true);
                 return;
             }
-            be.setSoulLink(null);
-            if (level.isLoaded(old) && level.getBlockEntity(old) instanceof PipeBlockEntity other && here.equals(other.soulLink())) {
-                other.setSoulLink(null);
-            }
+            be.unlinkBoth();
             level.playSound(null, here, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 0.6f, 1.4f);
             player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.broken").withStyle(ChatFormatting.GRAY), true);
             return;
         }
 
         GlobalPos first = bound(stack);
-        if (first == null || !first.dimension().equals(level.dimension())) {
+        boolean across = first != null && !first.dimension().equals(level.dimension());
+        if (first == null || across && !item.crossDimension) {
             bind(stack, GlobalPos.of(level.dimension(), here));
             level.playSound(null, here, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 0.8f);
             player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.bound",
                     here.getX(), here.getY(), here.getZ()).withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return;
         }
+        if (across && !Config.CROSS_DIMENSION_LINKS.get()) {
+            player.displayClientMessage(Component.translatable("message.grimpipes.abyssal.disabled").withStyle(ChatFormatting.RED), true);
+            return;
+        }
         BlockPos there = first.pos();
-        if (there.equals(here)) {
+        if (!across && there.equals(here)) {
             player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.same").withStyle(ChatFormatting.GRAY), true);
             return;
         }
         int range = Config.SOUL_LINK_RANGE.get();
-        if (range > 0 && !here.closerThan(there, range + 0.5)) {
+        if (!across && range > 0 && !here.closerThan(there, range + 0.5)) {
             player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.range", range).withStyle(ChatFormatting.RED), true);
             return;
         }
-        if (!level.isLoaded(there) || !(level.getBlockEntity(there) instanceof PipeBlockEntity other)) {
+        ServerLevel thereLevel = level.getServer().getLevel(first.dimension());
+        if (across && thereLevel != null) {
+            // You can't stand in both dimensions, so the far end is usually unloaded. Wake that one chunk to set the
+            // link; it unloads again by itself. Pipes never do this while they work.
+            thereLevel.getChunk(there);
+        }
+        if (thereLevel == null || !thereLevel.isLoaded(there) || !(thereLevel.getBlockEntity(there) instanceof PipeBlockEntity other)) {
             bind(stack, null);
             player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.gone").withStyle(ChatFormatting.RED), true);
             return;
         }
         // Each pipe has one link; replacing it frees the old partners.
-        unlinkPartner(level, be);
-        unlinkPartner(level, other);
-        be.setSoulLink(there);
-        other.setSoulLink(here);
+        be.unlinkBoth();
+        other.unlinkBoth();
+        be.setLink(first);
+        other.setLink(GlobalPos.of(level.dimension(), here));
         bind(stack, null);
         level.playSound(null, here, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7f, 1.2f);
-        level.playSound(null, there, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        thereLevel.playSound(null, there, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7f, 1.2f);
         player.displayClientMessage(Component.translatable("message.grimpipes.soul_link.linked",
                 there.getX(), there.getY(), there.getZ()).withStyle(ChatFormatting.GOLD), true);
-    }
-
-    private static void unlinkPartner(ServerLevel level, PipeBlockEntity be) {
-        BlockPos old = be.soulLink();
-        if (old != null && level.isLoaded(old) && level.getBlockEntity(old) instanceof PipeBlockEntity p && be.getBlockPos().equals(p.soulLink())) {
-            p.setSoulLink(null);
+        Deeds.done(player, Deeds.LINK, 1);
+        if (across) {
+            Deeds.done(player, Deeds.LINK_DIMENSIONS, 1);
         }
     }
 
@@ -162,6 +172,6 @@ public class SoulLinkItem extends Item {
         }
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.1").withStyle(ChatFormatting.GRAY));
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.2").withStyle(ChatFormatting.GRAY));
-        TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.3").withStyle(ChatFormatting.DARK_GRAY));
+        TooltipText.add(tooltip, Component.translatable(crossDimension ? "tooltip.grimpipes.abyssal.3" : "tooltip.grimpipes.soul_link.3").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

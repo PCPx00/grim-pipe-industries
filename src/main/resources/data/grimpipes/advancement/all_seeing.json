@@ -1,0 +1,26 @@
+{
+  "parent": "grimpipes:wrench",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.all_seeing.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.all_seeing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "inspect_line"
+      }
+    }
+  }
+}

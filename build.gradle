@@ -182,6 +182,7 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "maven.modrinth:jade:${jade_version}"
     compileOnly "maven.modrinth:wthit:${wthit_version}"
+    compileOnly "maven.modrinth:emi:${emi_version}"
 
     // DEV-ONLY-COMPAT-BEGIN: big-pack compatibility check, only with -Pcompat (./gradlew runCompatCheck -Pcompat)
     if (project.hasProperty('compat')) {
@@ -199,6 +200,9 @@ dependencies {
         if (file('../gsi/build/libs/grimsoul-1.0.1.jar').exists()) {
             localRuntime files('../gsi/build/libs/grimsoul-1.0.1.jar')
         }
+    }
+    if (project.hasProperty('emi')) {
+        localRuntime "maven.modrinth:emi:${emi_version}"
     }
     if (project.hasProperty('wthit')) {
         localRuntime "maven.modrinth:wthit:${wthit_version}"

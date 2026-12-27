@@ -4,7 +4,9 @@ import org.jetbrains.annotations.Nullable;
 
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.network.Endpoint;
+import com.xtri6.grimpipes.network.LineReport;
 import com.xtri6.grimpipes.network.PipeNetwork;
+import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import mekanism.api.Action;
 import mekanism.api.chemical.ChemicalStack;
@@ -56,7 +58,7 @@ final class MekanismChemicals implements Chemicals.Bridge {
         int n = net.outputs().size();
         for (int i = 0; i < n && remaining > 0; i++) {
             Endpoint dest = src.dest(i);
-            if (dest.target().equals(src.target())) {
+            if (dest.sameTarget(src)) {
                 continue;
             }
             IChemicalHandler to = handler(dest);
@@ -77,6 +79,7 @@ final class MekanismChemicals implements Chemicals.Bridge {
                 from.insertChemical(left, Action.EXECUTE);
             }
             long done = taken.getAmount() - left.getAmount();
+            dest.record(ResourceKind.CHEMICAL, done);
             moved += done;
             remaining -= done;
         }
@@ -84,17 +87,53 @@ final class MekanismChemicals implements Chemicals.Bridge {
         return moved;
     }
 
+    @Override
+    public LineReport.Status diagnose(PipeNetwork net, Endpoint src) {
+        IChemicalHandler from = handler(src);
+        ChemicalStack available = from == null ? ChemicalStack.EMPTY : from.extractChemical(1000, Action.SIMULATE);
+        if (available.isEmpty()) {
+            return LineReport.Status.EMPTY;
+        }
+        for (int i = 0; i < net.outputs().size(); i++) {
+            Endpoint dest = net.outputs().get(i);
+            IChemicalHandler to = dest.sameTarget(src) ? null : handler(dest);
+            if (to != null && to.insertChemical(available, Action.SIMULATE).getAmount() < available.getAmount()) {
+                return LineReport.Status.READY;
+            }
+        }
+        return LineReport.Status.FULL;
+    }
+
+    @Override
+    public boolean isFull(Endpoint out) {
+        IChemicalHandler to = handler(out);
+        if (to == null || to.getChemicalTanks() == 0) {
+            return false;
+        }
+        for (int t = 0; t < to.getChemicalTanks(); t++) {
+            if (to.getChemicalInTank(t).getAmount() < to.getChemicalTankCapacity(t)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static ChemicalStack route(PipeNetwork net, Endpoint from, ChemicalStack stack, Action action) {
+        net.refreshOutputs();
         int n = net.outputs().size();
         ChemicalStack remaining = stack.copy();
         for (int i = 0; i < n && !remaining.isEmpty(); i++) {
             Endpoint dest = net.outputAt(0, i);
-            if (dest.target().equals(from.target())) {
+            if (dest.sameTarget(from)) {
                 continue;
             }
             IChemicalHandler to = handler(dest);
             if (to != null) {
+                long before = remaining.getAmount();
                 remaining = to.insertChemical(remaining, action);
+                if (action.execute()) {
+                    dest.record(ResourceKind.CHEMICAL, before - remaining.getAmount());
+                }
             }
         }
         return remaining;
@@ -170,6 +209,7 @@ final class MekanismChemicals implements Chemicals.Bridge {
             long moved = allowed - rest.getAmount();
             if (action.execute()) {
                 used += moved;
+                e.record(ResourceKind.CHEMICAL, moved);
             }
             return moved <= 0 ? stack : stack.copyWithAmount(stack.getAmount() - moved);
         }

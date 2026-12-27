@@ -23,13 +23,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /**
  * A filter entry that matches by rule instead of by one exact item. Put it in any filter slot.
  * <pre>
- * #c:ingots          anything in that tag (items or fluids)
- * #c:ores/*          any tag that starts with c:ores/
+ * #forge:ingots          anything in that tag (items or fluids)
+ * #forge:ores/*          any tag that starts with c:ores/
  * &#64;mekanism          anything from that mod
  * minecraft:*_log    item or fluid ids, * matches anything
  * </pre>
@@ -44,7 +44,7 @@ public class TagFilterItem extends Item {
     }
 
     public static String patterns(ItemStack stack) {
-        String s = stack.get(Registration.FILTER_PATTERNS.get());
+        String s = Registration.FILTER_PATTERNS.get(stack);
         return s == null ? "" : s;
     }
 
@@ -52,9 +52,9 @@ public class TagFilterItem extends Item {
         String clean = text.length() > MAX_LENGTH ? text.substring(0, MAX_LENGTH) : text;
         clean = clean.strip();
         if (clean.isEmpty()) {
-            stack.remove(Registration.FILTER_PATTERNS.get());
+            Registration.FILTER_PATTERNS.remove(stack);
         } else {
-            stack.set(Registration.FILTER_PATTERNS.get(), clean);
+            Registration.FILTER_PATTERNS.set(stack, clean);
         }
     }
 
@@ -69,7 +69,7 @@ public class TagFilterItem extends Item {
     }
 
     public static boolean matches(ItemStack filter, FluidStack fluid) {
-        Holder<Fluid> holder = fluid.getFluidHolder();
+        Holder<Fluid> holder = fluid.getFluid().builtInRegistryHolder();
         for (Rule rule : rules(patterns(filter))) {
             if (rule.matchesFluid(holder, fluid)) {
                 return true;
@@ -158,7 +158,7 @@ public class TagFilterItem extends Item {
 
         @Override
         public boolean matchesFluid(Holder<Fluid> fluid, FluidStack stack) {
-            return stack.is(fluids);
+            return fluid.is(fluids);
         }
 
         @Override
@@ -217,7 +217,7 @@ public class TagFilterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         String p = patterns(stack);
         if (p.isEmpty()) {
             TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.tag_filter.empty").withStyle(ChatFormatting.GRAY));

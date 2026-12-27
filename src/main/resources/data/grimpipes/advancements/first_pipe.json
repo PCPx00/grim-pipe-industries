@@ -1,0 +1,26 @@
+{
+  "parent": "grimpipes:root",
+  "display": {
+    "icon": {
+      "item": "grimpipes:item_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.first_pipe.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.first_pipe.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "place"
+      }
+    }
+  }
+}

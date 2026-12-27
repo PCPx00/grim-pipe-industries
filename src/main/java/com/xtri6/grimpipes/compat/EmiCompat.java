@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** EMI: info pages for every item, and dragging items and fluids into a pipe end's filter. */
 @EmiEntrypoint
@@ -66,7 +66,7 @@ public class EmiCompat implements EmiPlugin {
         for (String key : keys) {
             text.add(Component.translatable(key));
         }
-        registry.addRecipe(new EmiInfoRecipe(items, text, ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, "/info/" + id)));
+        registry.addRecipe(new EmiInfoRecipe(items, text, new ResourceLocation(GrimPipes.MODID, "/info/" + id)));
     }
 
     private static final class FilterDropHandler implements EmiDragDropHandler<EndScreen> {

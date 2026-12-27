@@ -29,7 +29,7 @@ public class FieldGuideItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.field_guide").withStyle(ChatFormatting.GRAY));
     }
 }

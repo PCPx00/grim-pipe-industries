@@ -1,0 +1,26 @@
+{
+  "parent": "grimpipes:first_pipe",
+  "display": {
+    "icon": {
+      "item": "grimpipes:reaper_wrench"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.wrench.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.wrench.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "set_input"
+      }
+    }
+  }
+}

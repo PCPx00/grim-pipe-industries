@@ -7,9 +7,9 @@ import com.xtri6.grimpipes.pipe.FilterMode;
 import com.xtri6.grimpipes.pipe.FilterMode.Decision;
 import com.xtri6.grimpipes.pipe.ResourceKind;
 
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** Fluid routing. No fluid is stored in the pipes, so nothing can get stuck or mixed inside them. */
 final class FluidTransport {
@@ -36,7 +36,7 @@ final class FluidTransport {
                 continue;
             }
             sawAny = true;
-            long m = pullFluid(net, src, from, cfg, inTank.copyWithAmount(budget));
+            long m = pullFluid(net, src, from, cfg, new FluidStack(inTank, budget));
             moved += m;
             budget -= (int) m;
         }
@@ -62,7 +62,7 @@ final class FluidTransport {
             if (spare <= 0) {
                 return 0; // only the reserve is left
             }
-            want = want.copyWithAmount((int) Math.min(want.getAmount(), spare));
+            want = new FluidStack(want, (int) Math.min(want.getAmount(), spare));
         }
         FluidStack available = from.drain(want, FluidAction.SIMULATE);
         if (available.isEmpty()) {
@@ -86,21 +86,21 @@ final class FluidTransport {
             if (!dest.accepts(available)) {
                 continue;
             }
-            int room = dest.fluidRoom(to, available.copyWithAmount(remaining));
+            int room = dest.fluidRoom(to, new FluidStack(available, remaining));
             if (room <= 0) {
                 continue; // already stocked
             }
-            int accepted = to.fill(available.copyWithAmount(room), FluidAction.SIMULATE);
+            int accepted = to.fill(new FluidStack(available, room), FluidAction.SIMULATE);
             if (accepted <= 0) {
                 continue;
             }
-            FluidStack drained = from.drain(available.copyWithAmount(accepted), FluidAction.EXECUTE);
+            FluidStack drained = from.drain(new FluidStack(available, accepted), FluidAction.EXECUTE);
             if (drained.isEmpty()) {
                 break;
             }
             int filled = to.fill(drained, FluidAction.EXECUTE);
             if (filled < drained.getAmount()) {
-                from.fill(drained.copyWithAmount(drained.getAmount() - filled), FluidAction.EXECUTE);
+                from.fill(new FluidStack(drained, drained.getAmount() - filled), FluidAction.EXECUTE);
             }
             dest.record(ResourceKind.FLUID, filled);
             moved += filled;
@@ -114,7 +114,7 @@ final class FluidTransport {
         long have = 0;
         for (int t = 0; t < from.getTanks(); t++) {
             FluidStack in = from.getFluidInTank(t);
-            if (FluidStack.isSameFluidSameComponents(in, fluid)) {
+            if (in.isFluidEqual(fluid)) {
                 have += in.getAmount();
             }
         }
@@ -139,11 +139,11 @@ final class FluidTransport {
             if (to == null || !dest.accepts(resource)) {
                 continue;
             }
-            int room = dest.fluidRoom(to, resource.copyWithAmount(remaining));
+            int room = dest.fluidRoom(to, new FluidStack(resource, remaining));
             if (room <= 0) {
                 continue;
             }
-            int filled = to.fill(resource.copyWithAmount(room), action);
+            int filled = to.fill(new FluidStack(resource, room), action);
             if (action.execute()) {
                 dest.record(ResourceKind.FLUID, filled);
             }

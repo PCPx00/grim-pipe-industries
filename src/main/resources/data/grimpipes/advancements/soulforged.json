@@ -1,0 +1,30 @@
+{
+  "parent": "grimpipes:wraithbound",
+  "display": {
+    "icon": {
+      "item": "grimpipes:soulforged_upgrade"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.soulforged.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.soulforged.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_items": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "card",
+        "min": 4
+      }
+    }
+  },
+  "rewards": {
+    "experience": 400
+  }
+}

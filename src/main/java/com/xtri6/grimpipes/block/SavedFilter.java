@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A named filter that can be kept, loaded into any end, and shared as one line of text:
- * <pre>grimfilter{exact:0b,items:["minecraft:diamond","rules:#c:ingots"],mode:"whitelist",name:"Ores"}</pre>
+ * <pre>grimfilter{exact:0b,items:["minecraft:diamond","rules:#forge:ingots"],mode:"whitelist",name:"Ores"}</pre>
  * Plain items are just their id, Tag Filters are "rules:" and their rules, and items with extra data
  * (enchantments, damage...) keep it.
  */
@@ -38,10 +38,10 @@ public record SavedFilter(String name, FilterMode mode, boolean exact, List<Item
         for (ItemStack s : items) {
             if (s.getItem() instanceof TagFilterItem) {
                 list.add(StringTag.valueOf(RULES + TagFilterItem.patterns(s)));
-            } else if (s.getComponentsPatch().isEmpty()) {
+            } else if (!s.hasTag()) {
                 list.add(StringTag.valueOf(BuiltInRegistries.ITEM.getKey(s.getItem()).toString()));
             } else {
-                list.add(StringTag.valueOf(s.save(registries).toString()));
+                list.add(StringTag.valueOf(s.save(new CompoundTag()).toString()));
             }
         }
         CompoundTag tag = new CompoundTag();
@@ -87,7 +87,7 @@ public record SavedFilter(String name, FilterMode mode, boolean exact, List<Item
         }
         if (text.startsWith("{")) {
             try {
-                return ItemStack.parseOptional(registries, TagParser.parseTag(text));
+                return ItemStack.of(TagParser.parseTag(text));
             } catch (CommandSyntaxException e) {
                 return ItemStack.EMPTY;
             }

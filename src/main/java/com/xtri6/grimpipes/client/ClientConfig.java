@@ -1,22 +1,22 @@
 package com.xtri6.grimpipes.client;
 
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Client-only settings (config/grimpipes-client.toml). */
 public final class ClientConfig {
-    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
-    public static final ModConfigSpec.EnumValue<GuiStyle.Theme> THEME = BUILDER
+    public static final ForgeConfigSpec.EnumValue<GuiStyle.Theme> THEME = BUILDER
             .comment("Look of the Grim Pipe Industries screens: REAPER (light gray and purple), VANILLA (classic Minecraft) or DARK.",
                     "You can also switch it with the small button in the top-right corner of any pipe screen.")
             .defineEnum("gui.theme", GuiStyle.Theme.REAPER);
 
-    public static final ModConfigSpec.BooleanValue SHOW_FLOW = BUILDER
+    public static final ForgeConfigSpec.BooleanValue SHOW_FLOW = BUILDER
             .comment("Show the flow animation on pipes that are moving something (the server can also turn it off for everyone).")
             .define("render.flowAnimation", true);
 
-    public static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private ClientConfig() {}
 

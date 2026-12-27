@@ -1,0 +1,29 @@
+{
+  "parent": "grimpipes:soul_tied",
+  "display": {
+    "icon": {
+      "item": "grimpipes:abyssal_soul_link"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.beyond_the_veil.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.beyond_the_veil.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "link_dimensions"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

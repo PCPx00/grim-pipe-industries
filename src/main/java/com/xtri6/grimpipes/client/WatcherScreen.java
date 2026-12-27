@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.xtri6.grimpipes.port.Net;
 
 /** Settings of a Reaper Watcher. Changes are saved when the screen closes. */
 public class WatcherScreen extends Screen {
@@ -122,7 +122,7 @@ public class WatcherScreen extends Screen {
     @Override
     public void onClose() {
         keepTyped();
-        PacketDistributor.sendToServer(new Packets.SaveWatcher(info.pos(), now));
+        Net.sendToServer(new Packets.SaveWatcher(info.pos(), now));
         super.onClose();
     }
 
@@ -132,13 +132,14 @@ public class WatcherScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g) {
+        super.renderBackground(g);
         GuiStyle.panel(g, left, top, left + W, top + H);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g);
         super.render(g, mx, my, partialTick);
         GuiStyle.fitLeft(g, font, title, left + 9, top + 7, W - 40, GuiStyle.TEXT_ACCENT);
         g.fill(left + 8, top + 18, left + W - 8, top + 19, GuiStyle.ACCENT);

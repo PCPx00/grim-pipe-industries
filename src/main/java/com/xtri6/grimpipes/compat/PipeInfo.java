@@ -73,7 +73,7 @@ public final class PipeInfo {
         if (be.key().paint() != 0) {
             net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1);
             out.add(Component.translatable("jade.grimpipes.paint", Component.translatable("color.minecraft." + dye.getName()))
-                    .withColor(dye.getTextColor()));
+                    .withStyle(s -> s.withColor(dye.getTextColor())));
         }
         if (be.hasSoulLink()) {
             out.add(Component.translatable("jade.grimpipes.linked").withStyle(ChatFormatting.LIGHT_PURPLE));

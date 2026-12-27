@@ -22,8 +22,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /** Test-only (never shipped). Run with: gradlew runGameTestServer */
 @GameTestHolder(GrimPipes.MODID)
@@ -37,7 +37,7 @@ public final class PipeGameTests {
         if (!(h.getLevel().getBlockEntity(h.absolutePos(rel)) instanceof PipeBlockEntity)) {
             h.setBlock(rel, Registration.PIPE.get());
         }
-        PipeBlockEntity be = h.getBlockEntity(rel);
+        PipeBlockEntity be = (PipeBlockEntity) h.getBlockEntity(rel);
         for (PipeType t : types) {
             be.addType(t);
         }
@@ -58,7 +58,7 @@ public final class PipeGameTests {
 
     private static Container chest(GameTestHelper h, int x, int y, int z) {
         h.setBlock(new BlockPos(x, y, z), Blocks.CHEST);
-        return h.getBlockEntity(new BlockPos(x, y, z));
+        return (Container) h.getBlockEntity(new BlockPos(x, y, z));
     }
 
     private static int count(Container c, Item item) {
@@ -117,8 +117,8 @@ public final class PipeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void energyFlows(GameTestHelper h) {
-        h.setBlock(0, 1, 0, Blocks.COPPER_BLOCK);
-        h.setBlock(3, 1, 0, Blocks.IRON_BLOCK);
+        h.setBlock(0, 1, 0, TestCaps.COPPER.get());
+        h.setBlock(3, 1, 0, TestCaps.IRON.get());
         PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.ENERGY);
         pipe(h, 2, 1, 0, PipeType.ENERGY);
         p1.setMode(PipeType.ENERGY.ordinal(), Direction.WEST, ConnectionMode.INPUT);
@@ -131,8 +131,8 @@ public final class PipeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void fluidsFlow(GameTestHelper h) {
-        h.setBlock(0, 1, 0, Blocks.GOLD_BLOCK);
-        h.setBlock(3, 1, 0, Blocks.LAPIS_BLOCK);
+        h.setBlock(0, 1, 0, TestCaps.GOLD.get());
+        h.setBlock(3, 1, 0, TestCaps.LAPIS.get());
         PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.FLUID);
         pipe(h, 2, 1, 0, PipeType.FLUID);
         p1.setMode(PipeType.FLUID.ordinal(), Direction.WEST, ConnectionMode.INPUT);
@@ -149,7 +149,7 @@ public final class PipeGameTests {
         Container b = chest(h, 2, 1, 0);
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
         h.setBlock(1, 2, 0, Blocks.HOPPER);
-        Container hopper = h.getBlockEntity(new BlockPos(1, 2, 0));
+        Container hopper = (Container) h.getBlockEntity(new BlockPos(1, 2, 0));
         hopper.setItem(0, new ItemStack(Items.IRON_INGOT, 10));
         p.setMode(PipeType.ITEM.ordinal(), Direction.UP, ConnectionMode.INPUT);
         h.succeedWhen(() -> h.assertTrue(count(b, Items.IRON_INGOT) == 10, "chest has " + count(b, Items.IRON_INGOT)));
@@ -236,8 +236,8 @@ public final class PipeGameTests {
     /** A fluid filter uses buckets: a water bucket in a whitelist lets only water through. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void fluidWhitelistBlocksOtherFluids(GameTestHelper h) {
-        h.setBlock(0, 1, 0, Blocks.GOLD_BLOCK); // holds water
-        h.setBlock(2, 1, 0, Blocks.LAPIS_BLOCK);
+        h.setBlock(0, 1, 0, TestCaps.GOLD.get()); // holds water
+        h.setBlock(2, 1, 0, TestCaps.LAPIS.get());
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.FLUID);
         p.setMode(PipeType.FLUID.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         filter(p, PipeType.FLUID, Direction.WEST, FilterMode.WHITELIST, Items.LAVA_BUCKET);
@@ -260,7 +260,7 @@ public final class PipeGameTests {
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
         p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
 
-        net.minecraft.world.entity.player.Player player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        net.minecraft.world.entity.player.Player player = h.makeMockPlayer();
         player.moveTo(h.absolutePos(new BlockPos(1, 2, 1)).getCenter());
         player.getInventory().setItem(0, new ItemStack(Registration.UPGRADES.get(PipeTier.SOULFORGED).get()));
         player.getInventory().setItem(1, new ItemStack(Items.DIRT, 5));
@@ -336,7 +336,7 @@ public final class PipeGameTests {
     public static void outputPriorityFillsHigherFirst(GameTestHelper h) {
         Container[] c = splitSetup(h);
         c[0].setItem(0, new ItemStack(Items.STICK, 32));
-        PipeBlockEntity splitter = h.getBlockEntity(new BlockPos(2, 1, 2));
+        PipeBlockEntity splitter = (PipeBlockEntity) h.getBlockEntity(new BlockPos(2, 1, 2));
         splitter.endConfig(PipeType.ITEM.ordinal(), Direction.NORTH).setPriority(5);
         h.succeedWhen(() -> {
             h.assertTrue(count(c[2], Items.STICK) == 32, "high-priority chest has " + count(c[2], Items.STICK));
@@ -349,7 +349,7 @@ public final class PipeGameTests {
         Container[] c = splitSetup(h);
         c[0].setItem(0, new ItemStack(Items.COBBLESTONE, 16));
         c[0].setItem(1, new ItemStack(Items.DIRT, 16));
-        PipeBlockEntity splitter = h.getBlockEntity(new BlockPos(2, 1, 2));
+        PipeBlockEntity splitter = (PipeBlockEntity) h.getBlockEntity(new BlockPos(2, 1, 2));
         filter(splitter, PipeType.ITEM, Direction.NORTH, FilterMode.WHITELIST, Items.COBBLESTONE);
         filter(splitter, PipeType.ITEM, Direction.SOUTH, FilterMode.BLACKLIST, Items.COBBLESTONE);
         h.succeedWhen(() -> {
@@ -360,9 +360,9 @@ public final class PipeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void energyPriority(GameTestHelper h) {
-        h.setBlock(0, 1, 2, Blocks.COPPER_BLOCK);
-        h.setBlock(2, 1, 3, Blocks.IRON_BLOCK);
-        h.setBlock(2, 1, 1, Blocks.IRON_BLOCK);
+        h.setBlock(0, 1, 2, TestCaps.COPPER.get());
+        h.setBlock(2, 1, 3, TestCaps.IRON.get());
+        h.setBlock(2, 1, 1, TestCaps.IRON.get());
         PipeBlockEntity in = pipe(h, 1, 1, 2, PipeType.ENERGY);
         PipeBlockEntity splitter = pipe(h, 2, 1, 2, PipeType.ENERGY);
         in.setMode(PipeType.ENERGY.ordinal(), Direction.WEST, ConnectionMode.INPUT);
@@ -380,7 +380,7 @@ public final class PipeGameTests {
     public static void outputEndMenuWorks(GameTestHelper h) {
         chest(h, 0, 1, 0);
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
-        net.minecraft.world.entity.player.Player player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        net.minecraft.world.entity.player.Player player = h.makeMockPlayer();
         player.moveTo(h.absolutePos(new BlockPos(1, 2, 1)).getCenter());
         com.xtri6.grimpipes.menu.EndMenu menu = new com.xtri6.grimpipes.menu.EndMenu(0, player.getInventory(), p, PipeType.ITEM, Direction.WEST);
         h.assertTrue(!menu.isInput(), "should be an Output end");
@@ -411,14 +411,14 @@ public final class PipeGameTests {
                 || held.doesSneakBypassUse(h.getLevel(), abs, player);
         if (blockGetsClick) {
             Vec3 hitVec = new Vec3(abs.getX() + px / 16.0, abs.getY() + py / 16.0, abs.getZ() + pz / 16.0);
-            h.getLevel().getBlockState(abs).useItemOn(held, h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND,
+            h.getLevel().getBlockState(abs).use(h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(hitVec, face, abs, false));
         }
         player.setShiftKeyDown(false);
     }
 
     private static net.minecraft.world.entity.player.Player wrenchPlayer(GameTestHelper h) {
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Registration.WRENCH.get()));
         return player;
     }
@@ -574,7 +574,7 @@ public final class PipeGameTests {
         for (int i = 0; i < 16; i++) {
             Container src = chest(h, 1 + i * 2, 2, 1);
             src.setItem(0, new ItemStack(Items.COBBLESTONE, 64));
-            PipeBlockEntity under = h.getBlockEntity(new BlockPos(1 + i * 2, 1, 1));
+            PipeBlockEntity under = (PipeBlockEntity) h.getBlockEntity(new BlockPos(1 + i * 2, 1, 1));
             under.setMode(PipeType.ITEM.ordinal(), Direction.UP, ConnectionMode.INPUT);
             sinks[i] = chest(h, 1 + i * 2, 2, 32);
         }
@@ -646,10 +646,10 @@ public final class PipeGameTests {
         p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         EndConfig cfg = p.endConfig(PipeType.ITEM.ordinal(), Direction.WEST);
         cfg.setMode(FilterMode.WHITELIST);
-        cfg.filter.setStackInSlot(0, tagFilter("#c:ingots"));
+        cfg.filter.setStackInSlot(0, tagFilter("#forge:ingots"));
         h.succeedWhen(() -> {
             h.assertTrue(count(b, Items.IRON_INGOT) == 16 && count(b, Items.GOLD_INGOT) == 8, "ingots not all moved");
-            h.assertTrue(count(b, Items.COBBLESTONE) == 0, "cobblestone got through a #c:ingots whitelist");
+            h.assertTrue(count(b, Items.COBBLESTONE) == 0, "cobblestone got through a #forge:ingots whitelist");
         });
     }
 
@@ -669,7 +669,7 @@ public final class PipeGameTests {
         h.assertTrue(com.xtri6.grimpipes.item.TagFilterItem.matches(tagFilter("@minecraft"), new ItemStack(Items.DIRT)), "@minecraft");
         h.assertTrue(!com.xtri6.grimpipes.item.TagFilterItem.matches(tagFilter("@mekanism"), new ItemStack(Items.DIRT)), "@mekanism");
         h.assertTrue(com.xtri6.grimpipes.item.TagFilterItem.matches(tagFilter("#minecraft:water"),
-                new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 100)), "#minecraft:water fluid");
+                new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 100)), "#minecraft:water fluid");
         h.succeedWhen(() -> {
             h.assertTrue(count(b, Items.STICK) == 8, "sticks not moved");
             h.assertTrue(count(b, Items.OAK_LOG) == 0 && count(b, Items.BIRCH_LOG) == 0, "logs got past a *_log blacklist");
@@ -711,7 +711,7 @@ public final class PipeGameTests {
         from.endConfig(t, Direction.WEST).setRedstone(com.xtri6.grimpipes.pipe.RedstoneMode.HIGH);
         from.endConfig(t, Direction.WEST).setDistribution(com.xtri6.grimpipes.pipe.Distribution.NEAREST);
 
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         ItemStack imprint = new ItemStack(Registration.IMPRINT.get());
         player.setShiftKeyDown(true);
         com.xtri6.grimpipes.item.ImprintItem.use(imprint, from,
@@ -740,7 +740,7 @@ public final class PipeGameTests {
         left.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         card(left, PipeType.ITEM, Direction.WEST, PipeTier.RESTLESS);
 
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         ItemStack link = new ItemStack(Registration.SOUL_LINK.get());
         h.runAfterDelay(20, () -> {
             h.assertTrue(count(b, Items.STICK) == 0, "moved before linking");
@@ -756,11 +756,12 @@ public final class PipeGameTests {
         BlockPos abs = h.absolutePos(rel);
         player.setShiftKeyDown(sneak);
         var hit = new net.minecraft.world.phys.BlockHitResult(abs.getCenter().relative(face, 0.5), face, abs, false);
-        var event = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(player, net.minecraft.world.InteractionHand.MAIN_HAND, abs, hit);
+        var event = net.minecraftforge.common.ForgeHooks.onRightClickBlock(player, net.minecraft.world.InteractionHand.MAIN_HAND, abs, hit);
         ItemStack held = player.getMainHandItem();
         boolean skip = player.isSecondaryUseActive() && !held.isEmpty() && !held.doesSneakBypassUse(h.getLevel(), abs, player);
-        if (!event.isCanceled() && (event.getUseBlock().isTrue() || (event.getUseBlock().isDefault() && !skip))) {
-            h.getLevel().getBlockState(abs).useItemOn(held, h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        if (!event.isCanceled() && (event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.ALLOW
+                || (event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DEFAULT && !skip))) {
+            h.getLevel().getBlockState(abs).use(h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         }
         player.setShiftKeyDown(false);
     }
@@ -774,7 +775,7 @@ public final class PipeGameTests {
         PipeBlockEntity p2 = pipe(h, 2, 1, 0, PipeType.ITEM);
         p1.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
 
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STONE_BRICKS, 3));
         realClick(h, player, new BlockPos(2, 1, 0), Direction.UP, true);
         h.assertTrue(p2.facade() != null && p2.facade().is(Blocks.STONE_BRICKS), "facade not applied");
@@ -814,7 +815,7 @@ public final class PipeGameTests {
     public static void overviewToggleSwitchesEnd(GameTestHelper h) {
         chest(h, 0, 1, 0);
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM, PipeType.FLUID);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         com.xtri6.grimpipes.block.PipeBlock.toggleEnd(p, player, PipeType.ITEM.ordinal(), Direction.WEST);
         h.assertTrue(p.mode(PipeType.ITEM.ordinal(), Direction.WEST) == ConnectionMode.INPUT, "not switched to Input");
         h.assertTrue(p.mode(PipeType.FLUID.ordinal(), Direction.WEST) == ConnectionMode.OUTPUT, "the other strand changed");
@@ -840,7 +841,7 @@ public final class PipeGameTests {
     // ---- 1.5.0 ----
 
     private static void paint(GameTestHelper h, int x, int y, int z, net.minecraft.world.item.DyeColor color) {
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                 new ItemStack(net.minecraft.world.item.DyeItem.byColor(color)));
         playerClick(h, player, new BlockPos(x, y, z), 8, 16, 8, Direction.UP, false);
@@ -930,8 +931,8 @@ public final class PipeGameTests {
     /** Fluids: a stock limit of 2 keeps 2 buckets in the tank. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void fluidStockLimit(GameTestHelper h) {
-        h.setBlock(0, 1, 0, Blocks.GOLD_BLOCK);
-        h.setBlock(3, 1, 0, Blocks.LAPIS_BLOCK);
+        h.setBlock(0, 1, 0, TestCaps.GOLD.get());
+        h.setBlock(3, 1, 0, TestCaps.LAPIS.get());
         PipeBlockEntity p1 = pipe(h, 1, 1, 0, PipeType.FLUID);
         PipeBlockEntity p2 = pipe(h, 2, 1, 0, PipeType.FLUID);
         p1.setMode(PipeType.FLUID.ordinal(), Direction.WEST, ConnectionMode.INPUT);
@@ -952,9 +953,9 @@ public final class PipeGameTests {
         h.setBlock(0, 1, 0, Blocks.CHEST);
         p.refreshConnections();
         p.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).setStock(42);
-        var tag = p.saveWithFullMetadata(h.getLevel().registryAccess());
+        var tag = p.saveWithFullMetadata();
         PipeBlockEntity copy = pipe(h, 3, 1, 0, PipeType.ITEM);
-        copy.loadWithComponents(tag, h.getLevel().registryAccess());
+        copy.load(tag);
         h.assertTrue(copy.paint() == 5, "paint lost: " + copy.paint());
         h.assertTrue(copy.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).stock() == 42, "stock lost");
         h.succeed();
@@ -975,10 +976,10 @@ public final class PipeGameTests {
     /** Energy and chemical Output ends have no stock limit (it only counts items and fluids). */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void stockButtonsOnlyForItemsAndFluids(GameTestHelper h) {
-        h.setBlock(0, 1, 0, Blocks.IRON_BLOCK);
+        h.setBlock(0, 1, 0, TestCaps.IRON.get());
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ENERGY);
         p.refreshConnections();
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         var menu = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ENERGY, Direction.WEST);
         h.assertFalse(menu.clickMenuButton(player, com.xtri6.grimpipes.menu.EndMenu.BTN_STOCK_UP), "energy output took a stock limit");
         h.succeed();
@@ -1023,9 +1024,9 @@ public final class PipeGameTests {
             h.assertTrue(count(a, Items.STICK) == 10, "sticks were below the reserve but moved");
             h.assertTrue(count(a, Items.DIRT) == 16 && count(b, Items.DIRT) == 48, "dirt split wrong");
             expect(h, p, Direction.WEST, com.xtri6.grimpipes.network.LineReport.Status.RESERVED);
-            var tag = p.saveWithoutMetadata(h.getLevel().registryAccess());
+            var tag = p.saveWithoutMetadata();
             PipeBlockEntity copy = new PipeBlockEntity(p.getBlockPos(), p.getBlockState());
-            copy.loadWithComponents(tag, h.getLevel().registryAccess());
+            copy.load(tag);
             h.assertTrue(copy.endConfig(PipeType.ITEM.ordinal(), Direction.WEST).reserve() == 16, "reserve not saved");
             h.succeed();
         });
@@ -1073,7 +1074,7 @@ public final class PipeGameTests {
             h.assertTrue(info.pipes() == 1 && info.totalEnds() == 2 && !info.cutOff(), "wrong totals: " + info);
             h.assertTrue(info.ends().get(0).input() && info.ends().get(0).rates()[0] == 8, "rate " + info.ends().get(0).rates()[0]);
             h.assertTrue(info.ends().get(1).rates()[0] == 8, "output rate " + info.ends().get(1).rates()[0]);
-            var buf = io.netty.buffer.Unpooled.buffer();
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             com.xtri6.grimpipes.packet.Packets.LineInfo.CODEC.encode(buf, info);
             var back = com.xtri6.grimpipes.packet.Packets.LineInfo.CODEC.decode(buf);
             h.assertTrue(back.ends().size() == 2 && back.ends().get(1).rates()[0] == 8 && buf.readableBytes() == 0, "packet mangled");
@@ -1099,7 +1100,7 @@ public final class PipeGameTests {
         PipeBlockEntity there = (PipeBlockEntity) nether.getBlockEntity(NETHER);
         there.addType(PipeType.ITEM);
         Container far = (Container) nether.getBlockEntity(NETHER.east());
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         ItemStack plain = new ItemStack(Registration.SOUL_LINK.get());
         com.xtri6.grimpipes.item.SoulLinkItem.use(plain, here, player);
         com.xtri6.grimpipes.item.SoulLinkItem.use(plain, there, player);
@@ -1108,7 +1109,7 @@ public final class PipeGameTests {
         com.xtri6.grimpipes.item.SoulLinkItem.use(link, here, player);
         com.xtri6.grimpipes.item.SoulLinkItem.use(link, there, player);
         h.assertTrue(here.link() != null && here.link().pos().equals(NETHER) && here.soulLink() == null, "not linked");
-        var tag = here.saveWithoutMetadata(h.getLevel().registryAccess());
+        var tag = here.saveWithoutMetadata();
         h.assertTrue(tag.getString("SoulLinkDim").equals("minecraft:the_nether"), "dimension not saved");
         h.runAfterDelay(150, () -> {
             h.assertTrue(count(far, Items.QUARTZ) == 48, "nether chest has " + count(far, Items.QUARTZ));
@@ -1137,7 +1138,7 @@ public final class PipeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void spoolLaysPipesFromInventory(GameTestHelper h) {
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.FLUID), 10));
         var path = com.xtri6.grimpipes.item.SpoolItem.path(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(5, 1, 2)));
         h.assertTrue(path.size() == 8, "path has " + path.size());
@@ -1169,7 +1170,7 @@ public final class PipeGameTests {
         p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         card(p, PipeType.ITEM, Direction.WEST, PipeTier.WRAITHBOUND);
         filter(p, PipeType.ITEM, Direction.WEST, FilterMode.WHITELIST, Items.APPLE);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.OMNI), 2));
         h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.swap(p, new PipeGeometry.Hit(PipeGeometry.PartKind.CORE, null, PipeType.ITEM.ordinal(), 0), player) == 0,
                 "swapped without enough pipes");
@@ -1194,12 +1195,12 @@ public final class PipeGameTests {
         }
         pipe(h, 5, 1, 0, PipeType.ITEM).setPaint(3); // already another color: joined to the unpainted ones, but not part of the line
         PipeBlockEntity apart = pipe(h, 0, 1, 3, PipeType.ITEM);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE));
         realClick(h, player, new BlockPos(2, 1, 0), Direction.UP, true);
         int red = net.minecraft.world.item.DyeColor.RED.getId() + 1;
         for (int x = 0; x < 5; x++) {
-            PipeBlockEntity be = h.getBlockEntity(new BlockPos(x, 1, 0));
+            PipeBlockEntity be = (PipeBlockEntity) h.getBlockEntity(new BlockPos(x, 1, 0));
             h.assertTrue(be.paint() == red, "pipe " + x + " has paint " + be.paint());
         }
         h.assertTrue(((PipeBlockEntity) h.getBlockEntity(new BlockPos(5, 1, 0))).paint() == 3, "repainted a pipe of another color");
@@ -1213,15 +1214,15 @@ public final class PipeGameTests {
         ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
         worn.setDamageValue(7);
         ItemStack named = new ItemStack(Items.STICK);
-        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("a } \"quote\""));
+        named.setHoverName(net.minecraft.network.chat.Component.literal("a } \"quote\""));
         var f = new com.xtri6.grimpipes.block.SavedFilter("My \"ores\" } 矿", FilterMode.VOID, true,
-                java.util.List.of(new ItemStack(Items.DIAMOND), tagFilter("#c:ingots @mekanism"), worn, named));
+                java.util.List.of(new ItemStack(Items.DIAMOND), tagFilter("#forge:ingots @mekanism"), worn, named));
         String text = f.toText(reg);
         var back = com.xtri6.grimpipes.block.SavedFilter.fromText("look at this: ```" + text + "``` nice", reg);
         h.assertTrue(back != null && back.name().equals(f.name()) && back.mode() == FilterMode.VOID && back.exact(), "lost settings: " + text);
         h.assertTrue(back.items().size() == 4, "lost items: " + text);
         for (int i = 0; i < 4; i++) {
-            h.assertTrue(ItemStack.isSameItemSameComponents(back.items().get(i), f.items().get(i)), "item " + i + " changed: " + text);
+            h.assertTrue(ItemStack.isSameItemSameTags(back.items().get(i), f.items().get(i)), "item " + i + " changed: " + text);
         }
         for (String bad : new String[]{"", "hello", "grimfilter{", "grimfilter{}", "grimfilter{mode:\"nope\",items:[]}", "grimfilter{{{}}}"}) {
             h.assertTrue(com.xtri6.grimpipes.block.SavedFilter.fromText(bad, reg) == null, "accepted " + bad);
@@ -1229,7 +1230,7 @@ public final class PipeGameTests {
         // Loading it into an Output end: everything but Void, which only works on Inputs.
         chest(h, 2, 1, 0);
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         var menu = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ITEM, Direction.EAST);
         menu.applyFilter(back);
         EndConfig cfg = p.endConfig(PipeType.ITEM.ordinal(), Direction.EAST);
@@ -1250,16 +1251,16 @@ public final class PipeGameTests {
         int total = 0;
         int challenges = 0;
         for (var a : server.getAdvancements().getAllAdvancements()) {
-            if (a.id().getNamespace().equals(GrimPipes.MODID) && a.value().display().isPresent()) {
+            if (a.getId().getNamespace().equals(GrimPipes.MODID) && a.getDisplay() != null) {
                 total++;
-                challenges += a.value().display().get().getType() == net.minecraft.advancements.AdvancementType.CHALLENGE ? 1 : 0;
+                challenges += a.getDisplay().getFrame() == net.minecraft.advancements.FrameType.CHALLENGE ? 1 : 0;
             }
         }
         h.assertTrue(total == 19 && challenges == 1, total + " advancements, " + challenges + " challenges");
         var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(),
-                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "deedtest"), net.minecraft.server.level.ClientInformation.createDefault());
-        java.util.function.Predicate<String> has = id -> player.getAdvancements().getOrStartProgress(server.getAdvancements().get(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, id))).isDone();
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "deedtest"));
+        java.util.function.Predicate<String> has = id -> player.getAdvancements().getOrStartProgress(server.getAdvancements().getAdvancement(
+                new net.minecraft.resources.ResourceLocation(GrimPipes.MODID, id))).isDone();
         com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.CARD, PipeTier.WRAITHBOUND.ordinal());
         h.assertTrue(has.test("wraithbound") && !has.test("soulforged"), "card deed");
         com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.ITEMS_MOVED, 1_000_000);
@@ -1268,7 +1269,7 @@ public final class PipeGameTests {
         h.assertTrue(!has.test("every_flow"), "four strands were enough");
         var recipes = server.getRecipeManager();
         for (String r : new String[]{"reaper_spool", "abyssal_soul_link", "reaper_watcher", "reaper_blueprint"}) {
-            h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, r)).isPresent(), r + " has no recipe");
+            h.assertTrue(recipes.byKey(new net.minecraft.resources.ResourceLocation(GrimPipes.MODID, r)).isPresent(), r + " has no recipe");
         }
         h.succeed();
     }
@@ -1292,7 +1293,7 @@ public final class PipeGameTests {
         BlockPos rel = new BlockPos(x, y, z);
         TestChemicals t = new TestChemicals();
         TestChemicals.AT.put(h.absolutePos(rel), t);
-        h.setBlock(rel, Blocks.EMERALD_BLOCK);
+        h.setBlock(rel, TestCaps.EMERALD.get());
         return t;
     }
 
@@ -1360,7 +1361,7 @@ public final class PipeGameTests {
         PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
         int t = PipeType.ITEM.ordinal();
         p.setMode(t, Direction.WEST, ConnectionMode.INPUT);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         var in = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ITEM, Direction.WEST);
         var out = new com.xtri6.grimpipes.menu.EndMenu(2, player.getInventory(), p, PipeType.ITEM, Direction.EAST);
         in.setNumber(1, 1234);
@@ -1377,13 +1378,13 @@ public final class PipeGameTests {
     /** Undo gives back exactly what was laid, keeps strands that were there before, and only works once. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void spoolUndo(GameTestHelper h) {
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.ITEM), 20));
         PipeBlockEntity old = pipe(h, 2, 1, 0, PipeType.ENERGY);
         var path = com.xtri6.grimpipes.item.SpoolItem.path(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(4, 1, 0)));
         h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.lay(h.getLevel(), player, path, PipeType.ITEM) == 5, "not laid");
         chest(h, 0, 1, 1);
-        PipeBlockEntity first = h.getBlockEntity(new BlockPos(0, 1, 0));
+        PipeBlockEntity first = (PipeBlockEntity) h.getBlockEntity(new BlockPos(0, 1, 0));
         first.setMode(PipeType.ITEM.ordinal(), Direction.SOUTH, ConnectionMode.INPUT);
         card(first, PipeType.ITEM, Direction.SOUTH, PipeTier.RESTLESS);
         h.assertTrue(com.xtri6.grimpipes.item.PipePlacer.undo(player) == 5, "undo count");
@@ -1408,13 +1409,13 @@ public final class PipeGameTests {
         a.setPaint(4);
         b.setPaint(4);
         b.endConfig(t, Direction.EAST).setPriority(7);
-        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var player = h.makeMockPlayer();
         ItemStack print = new ItemStack(Registration.BLUEPRINT.get());
         h.assertTrue(com.xtri6.grimpipes.item.BlueprintItem.copy(print, h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(3, 2, 0)), player) == 2, "copy");
         // A quarter turn: west becomes north, so the copy runs along z.
-        var data = print.get(Registration.BLUEPRINT_DATA.get()).copy();
+        var data = Registration.BLUEPRINT_DATA.get(print).copy();
         data.putInt("Turn", 1);
-        print.set(Registration.BLUEPRINT_DATA.get(), data);
+        Registration.BLUEPRINT_DATA.set(print, data);
         BlockPos at = h.absolutePos(new BlockPos(5, 1, 3));
         h.assertTrue(com.xtri6.grimpipes.item.BlueprintItem.paste(print, h.getLevel(), at, player) == 0, "built without pipes");
         player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.ITEM), 3));
@@ -1441,7 +1442,7 @@ public final class PipeGameTests {
         p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         h.setBlock(1, 2, 0, Registration.WATCHER.get());
         h.setBlock(2, 2, 0, Blocks.REDSTONE_LAMP);
-        com.xtri6.grimpipes.block.WatcherBlockEntity w = h.getBlockEntity(new BlockPos(1, 2, 0));
+        com.xtri6.grimpipes.block.WatcherBlockEntity w = (com.xtri6.grimpipes.block.WatcherBlockEntity) h.getBlockEntity(new BlockPos(1, 2, 0));
         for (int i = 0; i < b.getContainerSize(); i++) {
             b.setItem(i, new ItemStack(Items.DIRT, 64));
         }
@@ -1463,9 +1464,9 @@ public final class PipeGameTests {
         });
         h.runAfterDelay(560, () -> {
             h.assertTrue(!w.alert(), "low stock not cleared");
-            var tag = w.saveWithoutMetadata(h.getLevel().registryAccess());
+            var tag = w.saveWithoutMetadata();
             var copy = new com.xtri6.grimpipes.block.WatcherBlockEntity(w.getBlockPos(), w.getBlockState());
-            copy.loadWithComponents(tag, h.getLevel().registryAccess());
+            copy.load(tag);
             h.assertTrue(copy.settings().name().equals("coal") && copy.settings().low() && copy.settings().item().is(Items.COAL), "settings not saved");
             h.succeed();
         });

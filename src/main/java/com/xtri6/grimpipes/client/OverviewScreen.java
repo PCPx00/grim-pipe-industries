@@ -18,7 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.xtri6.grimpipes.port.Net;
 
 /**
  * Every end of one pipe block on one screen: a row per strand, a cell per side. Click an Input or Output cell
@@ -76,13 +76,14 @@ public class OverviewScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g) {
+        super.renderBackground(g);
         GuiStyle.panel(g, left, top, left + WIDTH, top + panelH);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         PipeBlockEntity be = pipe();
         if (be == null) {
@@ -148,10 +149,10 @@ public class OverviewScreen extends Screen {
         if (be != null && be.key().paint() != 0) {
             net.minecraft.world.item.DyeColor dye = net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1);
             out.addAll(font.split(Component.translatable("jade.grimpipes.paint", Component.translatable("color.minecraft." + dye.getName()))
-                    .withColor(GuiStyle.TEXT_ACCENT), w));
+                    .withStyle(s -> s.withColor(GuiStyle.TEXT_ACCENT)), w));
         }
         if (be != null && be.hasSoulLink()) {
-            out.addAll(font.split(Component.translatable("gui.grimpipes.overview.linked").withColor(GuiStyle.TEXT_ACCENT), w));
+            out.addAll(font.split(Component.translatable("gui.grimpipes.overview.linked").withStyle(s -> s.withColor(GuiStyle.TEXT_ACCENT)), w));
         }
         out.addAll(font.split(Component.translatable("gui.grimpipes.overview.hint"), w));
         return out;
@@ -233,10 +234,10 @@ public class OverviewScreen extends Screen {
                             return true;
                         }
                         if (button == 1) {
-                            PacketDistributor.sendToServer(new Packets.ToggleEnd(pos, t, d.get3DDataValue()));
+                            Net.sendToServer(new Packets.ToggleEnd(pos, t, d.get3DDataValue()));
                         } else {
                             ClientHooks.overviewReturn = pos;
-                            PacketDistributor.sendToServer(new Packets.OpenEnd(pos, t, d.get3DDataValue()));
+                            Net.sendToServer(new Packets.OpenEnd(pos, t, d.get3DDataValue()));
                         }
                         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                                 net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));

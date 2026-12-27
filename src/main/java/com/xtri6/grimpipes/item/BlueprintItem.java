@@ -58,7 +58,7 @@ public class BlueprintItem extends Item {
     }
 
     public static synchronized List<Part> parts(ItemStack stack) {
-        CompoundTag data = stack.get(Registration.BLUEPRINT_DATA.get());
+        CompoundTag data = Registration.BLUEPRINT_DATA.get(stack);
         if (data == null) {
             return List.of();
         }
@@ -96,7 +96,7 @@ public class BlueprintItem extends Item {
         ItemStack stack = context.getItemInHand();
         if (player.isShiftKeyDown()) {
             forget(stack, player);
-        } else if (stack.has(Registration.BLUEPRINT_DATA.get())) {
+        } else if (Registration.BLUEPRINT_DATA.has(stack)) {
             paste(stack, level, SpoolItem.aim(level, context.getClickedPos(), context.getClickedFace()), player);
         } else {
             corner(stack, level, context.getClickedPos(), player);
@@ -107,7 +107,7 @@ public class BlueprintItem extends Item {
     private static void corner(ItemStack stack, Level level, BlockPos pos, Player player) {
         BlockPos first = SpoolItem.start(stack, level);
         if (first == null) {
-            stack.set(Registration.SPOOL_START.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+            Registration.SPOOL_START.set(stack, GlobalPos.of(level.dimension(), pos.immutable()));
             level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.9f);
             tell(player, ChatFormatting.LIGHT_PURPLE, "corner");
             return;
@@ -130,7 +130,7 @@ public class BlueprintItem extends Item {
         }
         if (pipes.isEmpty()) {
             tell(player, ChatFormatting.RED, "no_pipes");
-            stack.remove(Registration.SPOOL_START.get());
+            Registration.SPOOL_START.remove(stack);
             return 0;
         }
         if (pipes.size() > MAX_PIPES) {
@@ -151,8 +151,8 @@ public class BlueprintItem extends Item {
         }
         CompoundTag data = new CompoundTag();
         data.put("Pipes", list);
-        stack.set(Registration.BLUEPRINT_DATA.get(), data);
-        stack.remove(Registration.SPOOL_START.get());
+        Registration.BLUEPRINT_DATA.set(stack, data);
+        Registration.SPOOL_START.remove(stack);
         level.playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 1f, 1f);
         tell(player, ChatFormatting.GOLD, "copied", pipes.size());
         return pipes.size();
@@ -179,7 +179,7 @@ public class BlueprintItem extends Item {
                 return 0;
             }
         }
-        Rotation turn = rotation(stack.get(Registration.BLUEPRINT_DATA.get()));
+        Rotation turn = rotation(Registration.BLUEPRINT_DATA.get(stack));
         PipePlacer.Job job = new PipePlacer.Job(level, player);
         int placed = 0;
         for (Part part : parts) {
@@ -207,8 +207,8 @@ public class BlueprintItem extends Item {
     }
 
     private static void forget(ItemStack stack, Player player) {
-        stack.remove(Registration.BLUEPRINT_DATA.get());
-        stack.remove(Registration.SPOOL_START.get());
+        Registration.BLUEPRINT_DATA.remove(stack);
+        Registration.SPOOL_START.remove(stack);
         tell(player, ChatFormatting.GRAY, "cleared");
     }
 
@@ -217,13 +217,13 @@ public class BlueprintItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            CompoundTag data = stack.get(Registration.BLUEPRINT_DATA.get());
+            CompoundTag data = Registration.BLUEPRINT_DATA.get(stack);
             if (player.isShiftKeyDown()) {
                 forget(stack, player);
             } else if (data != null) {
                 CompoundTag turned = data.copy();
                 turned.putInt("Turn", Math.floorMod(data.getInt("Turn") + 1, 4));
-                stack.set(Registration.BLUEPRINT_DATA.get(), turned);
+                Registration.BLUEPRINT_DATA.set(stack, turned);
                 level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.7f, 1.3f);
                 tell(player, ChatFormatting.LIGHT_PURPLE, "turned", turned.getInt("Turn") * 90);
             }
@@ -238,11 +238,11 @@ public class BlueprintItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return stack.has(Registration.BLUEPRINT_DATA.get());
+        return Registration.BLUEPRINT_DATA.has(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         List<Part> parts = parts(stack);
         if (!parts.isEmpty()) {
             for (PipeType t : PipeType.VALUES) {

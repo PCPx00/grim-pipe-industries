@@ -1,19 +1,22 @@
 package com.xtri6.grimpipes.network;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonObject;
+import com.xtri6.grimpipes.GrimPipes;
 import com.xtri6.grimpipes.Registration;
 
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.DeserializationContext;
+import net.minecraft.advancements.critereon.SerializationContext;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -40,21 +43,40 @@ public final class Deeds extends SimpleCriterionTrigger<Deeds.Instance> {
     /** Lines shorter than this never count towards the "huge network" advancement. */
     static final int BIG_LINE = 1000;
 
-    public record Instance(Optional<ContextAwarePredicate> player, String deed, long min) implements SimpleInstance {
-        static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
-                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
-                Codec.STRING.fieldOf("deed").forGetter(Instance::deed),
-                Codec.LONG.optionalFieldOf("min", 0L).forGetter(Instance::min)).apply(i, Instance::new));
+    private static final ResourceLocation ID = new ResourceLocation(GrimPipes.MODID, "deed");
+
+    public static final class Instance extends AbstractCriterionTriggerInstance {
+        private final String deed;
+        private final long min;
+
+        Instance(ContextAwarePredicate player, String deed, long min) {
+            super(ID, player);
+            this.deed = deed;
+            this.min = min;
+        }
+
+        @Override
+        public JsonObject serializeToJson(SerializationContext context) {
+            JsonObject json = super.serializeToJson(context);
+            json.addProperty("deed", deed);
+            json.addProperty("min", min);
+            return json;
+        }
     }
 
     @Override
-    public Codec<Instance> codec() {
-        return Instance.CODEC;
+    public ResourceLocation getId() {
+        return ID;
+    }
+
+    @Override
+    protected Instance createInstance(JsonObject json, ContextAwarePredicate player, DeserializationContext context) {
+        return new Instance(player, GsonHelper.getAsString(json, "deed"), GsonHelper.getAsLong(json, "min", 0L));
     }
 
     public static void done(@Nullable Player player, String deed, long value) {
         if (player instanceof ServerPlayer sp) {
-            Registration.DEEDS.get().trigger(sp, i -> i.deed().equals(deed) && value >= i.min());
+            Registration.DEEDS.trigger(sp, i -> i.deed.equals(deed) && value >= i.min);
         }
     }
 

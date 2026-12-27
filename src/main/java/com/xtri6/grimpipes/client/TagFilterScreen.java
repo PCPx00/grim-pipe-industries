@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.xtri6.grimpipes.port.Net;
 
 /** Where you type a Tag Filter's rules, with a live preview of what they match. */
 public class TagFilterScreen extends Screen {
@@ -43,7 +43,7 @@ public class TagFilterScreen extends Screen {
         box = new EditBox(font, left + 10, top + 34, W - 20, 16, Component.translatable("gui.grimpipes.tag_filter"));
         box.setMaxLength(TagFilterItem.MAX_LENGTH);
         box.setValue(box.getValue().isEmpty() ? TagFilterItem.patterns(held) : box.getValue());
-        box.setHint(Component.literal("#c:ingots, @mekanism, *_log").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        box.setHint(Component.literal("#forge:ingots, @mekanism, *_log").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         addRenderableWidget(box);
         setInitialFocus(box);
         addRenderableWidget(new GuiStyle.FitButton(left + W - 70, top + H - 24, 60, 16, Component.translatable("gui.grimpipes.save"), b -> save()));
@@ -52,7 +52,7 @@ public class TagFilterScreen extends Screen {
     }
 
     private void save() {
-        PacketDistributor.sendToServer(new Packets.SetTagFilter(hand == InteractionHand.MAIN_HAND, box.getValue()));
+        Net.sendToServer(new Packets.SetTagFilter(hand == InteractionHand.MAIN_HAND, box.getValue()));
         onClose();
     }
 
@@ -90,13 +90,14 @@ public class TagFilterScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g) {
+        super.renderBackground(g);
         GuiStyle.panel(g, left, top, left + W, top + H);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         refreshPreview();
         int x = left + 10;
@@ -105,7 +106,7 @@ public class TagFilterScreen extends Screen {
         int y = top + 56;
         for (int i = 1; i <= 4; i++) {
             g.drawString(font, Component.translatable("gui.grimpipes.tag_filter.help" + i), x, y, GuiStyle.TEXT_ACCENT, false);
-            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.help" + i + ".desc"), x + 64, y, W - 84, GuiStyle.TEXT);
+            GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.tag_filter.help" + i + ".desc"), x + 76, y, W - 96, GuiStyle.TEXT);
             y += 10;
         }
         y += 4;

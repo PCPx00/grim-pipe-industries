@@ -12,7 +12,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.xtri6.grimpipes.port.Net;
 
 /** Saved filters, opened from an end's screen: keep the current one, load another, or copy and paste them as text. */
 public class FilterLibraryScreen extends Screen {
@@ -97,7 +97,7 @@ public class FilterLibraryScreen extends Screen {
     }
 
     private void load(SavedFilter f) {
-        PacketDistributor.sendToServer(new Packets.ApplyFilter(parent.getMenu().containerId, f.toTag(minecraft.level.registryAccess())));
+        Net.sendToServer(new Packets.ApplyFilter(parent.getMenu().containerId, f.toTag(minecraft.level.registryAccess())));
         onClose();
     }
 
@@ -169,7 +169,7 @@ public class FilterLibraryScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, entries.size() - ROWS)));
         return true;
     }
@@ -184,13 +184,14 @@ public class FilterLibraryScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g) {
+        super.renderBackground(g);
         GuiStyle.panel(g, left, top, left + W, top + H);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g);
         super.render(g, mx, my, partialTick);
         GuiStyle.fitLeft(g, font, title, left + 9, top + 9, W - 40, GuiStyle.TEXT_ACCENT);
         List<Component> tooltip = null;

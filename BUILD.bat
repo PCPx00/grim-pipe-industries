@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 title Grim Pipe Industries - building the jar
-echo Building Grim Pipe Industries. The first build downloads Minecraft and NeoForge and can take 5-20 minutes.
+echo Building Grim Pipe Industries. The first build downloads Minecraft and Forge and can take 5-20 minutes.
 echo.
 where java >nul 2>nul
 if errorlevel 1 (
@@ -32,6 +32,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo BUILD SUCCESSFUL. Opening the folder with your jar: grimpipes-1.7.0.jar
+echo BUILD SUCCESSFUL. Opening the folder with your jar: grimpipes-1.20.1-1.7.0.jar
 explorer "%~dp0build\libs"
 pause

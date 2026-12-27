@@ -128,7 +128,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
 
     /** Puts something dragged in from an item list into a filter slot. */
     public void setFilterEntry(int index, ItemStack entry) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+        com.xtri6.grimpipes.port.Net.sendToServer(
                 new com.xtri6.grimpipes.packet.Packets.SetFilterEntry(menu.containerId, index, entry.copyWithCount(1)));
     }
 
@@ -156,7 +156,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     }
 
     private void sendNumber(int what, int value) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+        com.xtri6.grimpipes.port.Net.sendToServer(
                 new com.xtri6.grimpipes.packet.Packets.SetNumber(menu.containerId, what, value));
     }
 
@@ -168,7 +168,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         numberBox.setMaxLength(5);
         numberBox.setFilter(s -> s.matches("-?\\d*"));
         numberBox.setValue(String.valueOf(number(what)));
-        numberBox.moveCursorToEnd(false);
+        numberBox.moveCursorToEnd();
         numberBox.setHighlightPos(0);
         numberKind = what;
         addRenderableWidget(numberBox);
@@ -209,7 +209,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         for (int what = 0; what < 2; what++) {
             net.minecraft.client.renderer.Rect2i area = readout(what);
             if (numberBox == null && area != null && area.contains((int) mx, (int) my)) {
@@ -218,7 +218,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
                 return true;
             }
         }
-        return super.mouseScrolled(mx, my, dx, dy);
+        return super.mouseScrolled(mx, my, dy);
     }
 
     @Override
@@ -314,6 +314,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
         for (int what = 0; what < 2; what++) {

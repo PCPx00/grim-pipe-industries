@@ -8,8 +8,8 @@ import com.xtri6.grimpipes.pipe.FilterMode.Decision;
 import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /** Lets machines push fluid into a pipe side set to Input. Passed on at once, limited by tier. */
 public final class InboundFluids implements IFluidHandler {
@@ -69,7 +69,7 @@ public final class InboundFluids implements IFluidHandler {
             return 0;
         }
         int filled = decision == Decision.VOID ? allowed
-                : FluidTransport.route(e.network(), e, resource.copyWithAmount(allowed), action);
+                : FluidTransport.route(e.network(), e, new FluidStack(resource, allowed), action);
         if (action.execute()) {
             e.spend(ResourceKind.FLUID, filled);
         }

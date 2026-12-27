@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 /** Outlines in the world: where a Reaper Spool would lay pipes, and the end picked in the network screen. */
 final class WorldOverlay {
@@ -115,10 +115,10 @@ final class WorldOverlay {
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }
-        if (!print.has(Registration.BLUEPRINT_DATA.get())) {
+        if (!Registration.BLUEPRINT_DATA.has(print)) {
             BlockPos start = SpoolItem.start(print, mc.level);
             if (start != null) {
-                LevelRenderer.renderLineBox(pose, lines, AABB.encapsulatingFullBlocks(start, hit.getBlockPos()).inflate(0.02), 0.72f, 0.55f, 1f, 1f);
+                LevelRenderer.renderLineBox(pose, lines, new AABB(start).minmax(new AABB(hit.getBlockPos())).inflate(0.02), 0.72f, 0.55f, 1f, 1f);
             }
             return;
         }

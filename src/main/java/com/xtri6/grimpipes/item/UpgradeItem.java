@@ -9,6 +9,7 @@ import com.xtri6.grimpipes.pipe.PipeTier;
 import com.xtri6.grimpipes.pipe.PipeType;
 import com.xtri6.grimpipes.pipe.ResourceKind;
 
+import net.minecraft.world.level.Level;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -39,7 +40,7 @@ public class UpgradeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.upgrade").withStyle(ChatFormatting.GRAY));
         appendRates(tier, null, tooltip);
     }

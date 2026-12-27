@@ -30,7 +30,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayer;
 
 /**
  * Dev only (never shipped): a scripted play session on a server with the big mods loaded. Everything is done
@@ -60,16 +60,6 @@ final class PlaytestScenario {
             super(level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("7e57e57e-0000-4000-8000-000000000001"), "[GPI playtest]"));
         }
 
-        @Override
-        public java.util.OptionalInt openMenu(net.minecraft.world.MenuProvider provider,
-                                              java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extra) {
-            net.minecraft.world.inventory.AbstractContainerMenu menu = provider.createMenu(1, getInventory(), this);
-            if (menu == null) {
-                return java.util.OptionalInt.empty();
-            }
-            this.containerMenu = menu;
-            return java.util.OptionalInt.of(1);
-        }
     }
 
     private void hold(ItemStack stack) {
@@ -83,10 +73,10 @@ final class PlaytestScenario {
         BlockHitResult result = new BlockHitResult(hit, face, pos, false);
         ItemStack held = player.getMainHandItem();
         boolean blockFirst = !player.isSecondaryUseActive() || held.isEmpty() || held.doesSneakBypassUse(level, pos, player);
-        var r = blockFirst ? level.getBlockState(pos).useItemOn(held, level, player, InteractionHand.MAIN_HAND, result) : null;
+        var r = blockFirst ? level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, result) : null;
         if (r == null || !r.consumesAction()) {
             if (held.isEmpty()) {
-                level.getBlockState(pos).useWithoutItem(level, player, result);
+                // the block already had its turn
             } else {
                 held.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, held, result));
             }
@@ -194,7 +184,7 @@ final class PlaytestScenario {
         EndMenu m = openEnd(o.offset(2, 0, 0), Direction.NORTH);
         check(m != null, "empty-hand click opened the Output end screen");
         if (m != null) {
-            setFilter(m, 0, tagFilter("#c:ingots"));
+            setFilter(m, 0, tagFilter("#forge:ingots"));
             m.clickMenuButton(player, EndMenu.BTN_MODE); // Blacklist -> Whitelist
             m.clickMenuButton(player, EndMenu.BTN_PRIORITY_UP);
             player.closeContainer();
@@ -266,7 +256,7 @@ final class PlaytestScenario {
         Container t = (Container) level.getBlockEntity(o.offset(4, -1, 1));
         int rest = count(d4, Items.DIAMOND) + count(d5, Items.DIAMOND);
         int cobble = count(d4, Items.COBBLESTONE) + count(d5, Items.COBBLESTONE);
-        check(count(d1, Items.IRON_INGOT) == 64 && count(d1, Items.GOLD_INGOT) == 64, "D1 got all ingots (#c:ingots)");
+        check(count(d1, Items.IRON_INGOT) == 64 && count(d1, Items.GOLD_INGOT) == 64, "D1 got all ingots (#forge:ingots)");
         check(count(d2, Items.OAK_LOG) == 64 && count(d2, Items.BIRCH_LOG) == 32, "D2 got all logs (*_log)");
         check(count(d3, Items.DIAMOND) == 10, "D3 holds exactly 10 diamonds (stock limit), has " + count(d3, Items.DIAMOND));
         check(rest == 22, "the other 22 diamonds overflowed to the catch-all chests (" + rest + ")");

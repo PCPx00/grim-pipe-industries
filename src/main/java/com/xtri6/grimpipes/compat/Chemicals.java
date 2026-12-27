@@ -11,9 +11,7 @@ import com.xtri6.grimpipes.network.PipeNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Optional chemical support. Mekanism classes are only touched inside {@link MekanismChemicals}, which is
@@ -61,6 +59,8 @@ public final class Chemicals {
 
         Object createInbound(PipeBlockEntity pipe, int type, Direction side);
 
-        void registerCapabilities(RegisterCapabilitiesEvent event, BlockEntityType<PipeBlockEntity> type);
+        /** The handler in what {@link #createInbound} made that fits this capability, or null. */
+        @Nullable
+        Object inbound(Object made, net.minecraftforge.common.capabilities.Capability<?> cap);
     }
 }

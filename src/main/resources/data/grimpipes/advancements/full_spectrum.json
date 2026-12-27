@@ -1,0 +1,29 @@
+{
+  "parent": "grimpipes:first_pipe",
+  "display": {
+    "icon": {
+      "item": "grimpipes:omni_pipe"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.full_spectrum.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.full_spectrum.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_items": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "place_omni"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

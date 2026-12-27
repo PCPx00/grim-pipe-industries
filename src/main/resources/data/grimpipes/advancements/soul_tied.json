@@ -1,0 +1,29 @@
+{
+  "parent": "grimpipes:first_pipe",
+  "display": {
+    "icon": {
+      "item": "grimpipes:soul_link"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.soul_tied.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.soul_tied.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_items": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "link"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

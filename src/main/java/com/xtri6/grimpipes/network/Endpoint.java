@@ -12,11 +12,11 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import com.xtri6.grimpipes.port.BlockCapabilityCache;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * One pipe end touching a non-pipe block. Holds lazily-created capability caches for the block it
@@ -32,9 +32,9 @@ public final class Endpoint {
     private final BlockPos target;
     private final boolean input;
 
-    private BlockCapabilityCache<IItemHandler, Direction> itemCache;
-    private BlockCapabilityCache<IFluidHandler, Direction> fluidCache;
-    private BlockCapabilityCache<IEnergyStorage, Direction> energyCache;
+    private BlockCapabilityCache<IItemHandler> itemCache;
+    private BlockCapabilityCache<IFluidHandler> fluidCache;
+    private BlockCapabilityCache<IEnergyStorage> energyCache;
     /** Owned by the chemical bridge (a Mekanism capability cache when Mekanism is installed). */
     public Object chemicalCache;
 
@@ -159,7 +159,7 @@ public final class Endpoint {
      * Output ends with a stock limit: how many more of this item the target may get before it holds the limit.
      * Without a limit, the whole stack.
      */
-    public int itemRoom(net.neoforged.neoforge.items.IItemHandler to, net.minecraft.world.item.ItemStack stack) {
+    public int itemRoom(net.minecraftforge.items.IItemHandler to, net.minecraft.world.item.ItemStack stack) {
         EndConfig cfg = config();
         if (cfg == null || cfg.stock() == 0) {
             return stack.getCount();
@@ -167,7 +167,7 @@ public final class Endpoint {
         long have = 0;
         for (int s = 0; s < to.getSlots(); s++) {
             net.minecraft.world.item.ItemStack in = to.getStackInSlot(s);
-            if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(in, stack)) {
+            if (net.minecraft.world.item.ItemStack.isSameItemSameTags(in, stack)) {
                 have += in.getCount();
             }
         }
@@ -175,15 +175,15 @@ public final class Endpoint {
     }
 
     /** Same as {@link #itemRoom} for fluids; the limit counts buckets (1000 mB). */
-    public int fluidRoom(net.neoforged.neoforge.fluids.capability.IFluidHandler to, net.neoforged.neoforge.fluids.FluidStack fluid) {
+    public int fluidRoom(net.minecraftforge.fluids.capability.IFluidHandler to, net.minecraftforge.fluids.FluidStack fluid) {
         EndConfig cfg = config();
         if (cfg == null || cfg.stock() == 0) {
             return fluid.getAmount();
         }
         long have = 0;
         for (int t = 0; t < to.getTanks(); t++) {
-            net.neoforged.neoforge.fluids.FluidStack in = to.getFluidInTank(t);
-            if (net.neoforged.neoforge.fluids.FluidStack.isSameFluidSameComponents(in, fluid)) {
+            net.minecraftforge.fluids.FluidStack in = to.getFluidInTank(t);
+            if (in.isFluidEqual(fluid)) {
                 have += in.getAmount();
             }
         }
@@ -191,7 +191,7 @@ public final class Endpoint {
     }
 
     /** Output ends: whether this end's filter takes the fluid. */
-    public boolean accepts(net.neoforged.neoforge.fluids.FluidStack fluid) {
+    public boolean accepts(net.minecraftforge.fluids.FluidStack fluid) {
         EndConfig cfg = config();
         return cfg == null || cfg.accepts(fluid);
     }
@@ -274,7 +274,7 @@ public final class Endpoint {
             return null;
         }
         if (itemCache == null) {
-            itemCache = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, level(), target, side.getOpposite());
+            itemCache = BlockCapabilityCache.create(ForgeCapabilities.ITEM_HANDLER, level(), target, side.getOpposite());
         }
         return itemCache.getCapability();
     }
@@ -285,7 +285,7 @@ public final class Endpoint {
             return null;
         }
         if (fluidCache == null) {
-            fluidCache = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, level(), target, side.getOpposite());
+            fluidCache = BlockCapabilityCache.create(ForgeCapabilities.FLUID_HANDLER, level(), target, side.getOpposite());
         }
         return fluidCache.getCapability();
     }
@@ -296,7 +296,7 @@ public final class Endpoint {
             return null;
         }
         if (energyCache == null) {
-            energyCache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level(), target, side.getOpposite());
+            energyCache = BlockCapabilityCache.create(ForgeCapabilities.ENERGY, level(), target, side.getOpposite());
         }
         return energyCache.getCapability();
     }

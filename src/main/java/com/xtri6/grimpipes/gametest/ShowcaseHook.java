@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * Dev-only (never shipped): builds a showcase factory in a flat test world, then walks a script of camera
@@ -57,7 +57,7 @@ public final class ShowcaseHook {
     }
 
     public static void register(IEventBus modBus) {
-        NeoForge.EVENT_BUS.addListener(ShowcaseHook::onFrame);
+        MinecraftForge.EVENT_BUS.addListener(ShowcaseHook::onFrame);
         buildScript();
     }
 
@@ -207,7 +207,7 @@ public final class ShowcaseHook {
     }
 
     private static void put(ServerLevel level, int x, int z, net.minecraft.world.item.Item item, int count) {
-        var h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(x, Y, z), null);
+        var h = com.xtri6.grimpipes.port.BlockCapabilityCache.get(level, net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, new BlockPos(x, Y, z), null);
         for (int left = count, s = 0; h != null && left > 0 && s < h.getSlots(); s++) {
             int n = Math.min(64, left);
             left -= n - h.insertItem(s, new ItemStack(item, n), false).getCount();
@@ -245,7 +245,7 @@ public final class ShowcaseHook {
             p.setGameMode(GameType.CREATIVE);
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
-            p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE).setBaseValue(24);
+            p.getAttribute(net.minecraftforge.common.ForgeMod.BLOCK_REACH.get()).setBaseValue(24);
             p.getInventory().clearContent();
             p.getInventory().selected = 0;
             p.getInventory().setItem(1, new ItemStack(Registration.pipeItem(PipeType.ITEM), 64));
@@ -323,7 +323,7 @@ public final class ShowcaseHook {
         film(null, 40, 8.5, -59.4, -5, server -> check(server, eyeBlock));
         film("feat_watcher", 10, 8.5, -59.4, -5, server -> { });
         film("feat_watcher", 20, 8.5, -59.4, -5, server -> {
-            var h = server.overworld().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(5, Y, -5), null);
+            var h = com.xtri6.grimpipes.port.BlockCapabilityCache.get(server.overworld(), net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, new BlockPos(5, Y, -5), null);
             for (int i = 0; i < 8; i++) {
                 h.extractItem(i, 64, false);
             }
@@ -398,7 +398,10 @@ public final class ShowcaseHook {
 
     // ---- Driver ----
 
-    private static void onFrame(RenderFrameEvent.Post event) {
+    private static void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.player == null || server == null || mc.level == null) {
@@ -431,7 +434,12 @@ public final class ShowcaseHook {
     // ---- World helpers ----
 
     private static Block gsi(String id) {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("grimsoul", id));
+        return switch (id) { // Grim Soul Industries is not on 1.20.1: stand-ins
+            case "energy_cell", "simulation_chamber" -> TestCaps.MACHINE.get();
+            case "reaper_generator" -> TestCaps.COPPER.get();
+            case "xp_tank" -> TestCaps.LAPIS.get();
+            default -> Blocks.BARREL;
+        };
     }
 
     private static PipeBlockEntity pipe(ServerLevel level, int x, int z, PipeType... types) {

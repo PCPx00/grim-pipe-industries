@@ -3,40 +3,40 @@ package com.xtri6.grimpipes.client;
 import com.xtri6.grimpipes.Registration;
 import com.xtri6.grimpipes.pipe.PipeTier;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 
 /** Client-only setup, registered from the mod constructor on physical clients. */
 public final class GrimPipesClient {
     private GrimPipesClient() {
     }
 
-    public static void init(IEventBus modBus, ModContainer container) {
+    public static void init(IEventBus modBus, ModLoadingContext container) {
         modBus.addListener(GrimPipesClient::registerLoaders);
         modBus.addListener(GrimPipesClient::registerColors);
         modBus.addListener(GrimPipesClient::registerScreens);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
-        modBus.addListener(ModConfigEvent.Loading.class, ClientConfig::onLoad);
-        modBus.addListener(ModConfigEvent.Reloading.class, ClientConfig::onLoad);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
+        modBus.addListener((ModConfigEvent.Loading e) -> ClientConfig.onLoad(e));
+        modBus.addListener((ModConfigEvent.Reloading e) -> ClientConfig.onLoad(e));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> {
                     com.xtri6.grimpipes.pipe.SyncedRates.clear();
                     WorldOverlay.clear();
                 });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldOverlay::render);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WorldOverlay::render);
     }
 
-    public static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(Registration.END_MENU.get(), EndScreen::new);
+    public static void registerScreens(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(Registration.END_MENU.get(), EndScreen::new));
     }
 
     public static void registerLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(PipeModelLoader.ID, new PipeModelLoader());
+        event.register(PipeModelLoader.ID.getPath(), new PipeModelLoader());
     }
 
     /** Tint index 1-5 = speed-card tier corners on Input end plates, colored like the Grim Soul Industries tiers. */
@@ -54,7 +54,7 @@ public final class GrimPipesClient {
             if (tint == PipeBakedModel.PAINT_TINT) {
                 if (level != null && pos != null && level.getBlockEntity(pos) instanceof com.xtri6.grimpipes.block.PipeBlockEntity be
                         && be.key().paint() != 0) {
-                    return net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1).getTextureDiffuseColor() & 0xFFFFFF;
+                    return net.minecraft.world.item.DyeColor.byId(be.key().paint() - 1).getFireworkColor();
                 }
                 return 0xFFFFFF;
             }

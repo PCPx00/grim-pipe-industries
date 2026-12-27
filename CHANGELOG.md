@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0 for Minecraft 1.20.1 (Forge)
+
+The first version for Forge 1.20.1. It has everything 1.7.0 has on NeoForge 1.21.1, with three differences:
+- Tag Filter rules use Forge's names: `#forge:ingots` instead of `#c:ingots`.
+- Chemical pipes carry all four kinds that Mekanism keeps apart in 1.20.1: gases, infuse types, pigments and slurries.
+- No Grim Soul Industries recipes, because that mod is not on 1.20.1.
+
+Worlds and blueprints don't carry over between the two Minecraft versions.
+
 ## 1.7.0 — Reaper Watcher, Reaper Blueprint and chemical filters
 
 **New**

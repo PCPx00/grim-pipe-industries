@@ -11,7 +11,7 @@ import com.xtri6.grimpipes.block.SavedFilter;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 
 /**
  * The player's saved filters. They live in config/grimpipes-filters.txt, one per line in the same text that is used

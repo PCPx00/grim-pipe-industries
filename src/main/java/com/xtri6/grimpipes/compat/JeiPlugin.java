@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 public final class JeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, "info");
+        return new ResourceLocation(GrimPipes.MODID, "info");
     }
 
     @Override

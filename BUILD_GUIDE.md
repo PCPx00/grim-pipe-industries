@@ -1,6 +1,6 @@
 # How to build the Grim Pipe Industries jar
 
-You only need Java 21. Gradle, NeoForge and Minecraft download automatically the first time.
+You only need Java 21. Gradle, Forge and Minecraft download automatically the first time.
 
 ## 1. Install Java 21 (one time)
 
@@ -35,7 +35,7 @@ gradlew.bat build
 
 (In PowerShell use `.\gradlew build`. On Mac or Linux use `./gradlew build`.)
 
-The first build takes 5-20 minutes because it downloads Minecraft and NeoForge. Later builds take under a minute.
+The first build takes 5-20 minutes because it downloads Minecraft and Forge. Later builds take under a minute.
 It's done when you see **BUILD SUCCESSFUL**.
 
 ## 5. Find the jar
@@ -43,7 +43,7 @@ It's done when you see **BUILD SUCCESSFUL**.
 The jar is in:
 
 ```
-build\libs\grimpipes-1.7.0.jar
+build\libs\grimpipes-1.20.1-1.7.0.jar
 ```
 
 ## 6. Put it in Nine Craft

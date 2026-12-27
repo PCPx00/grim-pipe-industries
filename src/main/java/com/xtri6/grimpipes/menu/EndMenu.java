@@ -15,7 +15,7 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -24,9 +24,9 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * GUI for one pipe end.
@@ -87,7 +87,7 @@ public class EndMenu extends AbstractContainerMenu {
     private final int invStart;
 
     /** Client side, built from the open-screen packet. */
-    public EndMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
+    public EndMenu(int id, Inventory inv, FriendlyByteBuf buf) {
         this(id, inv, buf.readBlockPos(), PipeType.byIndex(buf.readVarInt()), Direction.from3DDataValue(buf.readVarInt()),
                 buf.readBoolean(), null, new ItemStackHandler(1), new ItemStackHandler(EndConfig.FILTER_SLOTS), new SimpleContainerData(DATA_COUNT));
     }
@@ -140,7 +140,7 @@ public class EndMenu extends AbstractContainerMenu {
     }
 
     /** Opens the screen packet for an end (server side). */
-    public static void writeOpenData(RegistryFriendlyByteBuf buf, PipeBlockEntity pipe, PipeType type, Direction side) {
+    public static void writeOpenData(FriendlyByteBuf buf, PipeBlockEntity pipe, PipeType type, Direction side) {
         buf.writeBlockPos(pipe.getBlockPos());
         buf.writeVarInt(type.ordinal());
         buf.writeVarInt(side.get3DDataValue());

@@ -12,7 +12,6 @@ import com.xtri6.grimpipes.network.Deeds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -27,7 +26,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 
@@ -47,11 +45,10 @@ public class SoulLinkItem extends Item {
 
     @Nullable
     private static GlobalPos bound(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
             return null;
         }
-        CompoundTag tag = data.copyTag();
         if (!tag.contains("Pos")) {
             return null;
         }
@@ -61,13 +58,13 @@ public class SoulLinkItem extends Item {
 
     private static void bind(ItemStack stack, @Nullable GlobalPos pos) {
         if (pos == null) {
-            stack.remove(DataComponents.CUSTOM_DATA);
+            stack.setTag(null);
             return;
         }
         CompoundTag tag = new CompoundTag();
         tag.putString("Dim", pos.dimension().location().toString());
         tag.putLong("Pos", pos.pos().asLong());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.setTag(tag);
     }
 
     /** Called from the pipe block, server side. */
@@ -164,7 +161,7 @@ public class SoulLinkItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         GlobalPos pos = bound(stack);
         if (pos != null) {
             TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.soul_link.bound", pos.pos().getX(), pos.pos().getY(), pos.pos().getZ())

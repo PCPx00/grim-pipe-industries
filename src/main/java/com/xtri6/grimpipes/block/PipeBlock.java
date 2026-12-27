@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.mojang.serialization.MapCodec;
 import com.xtri6.grimpipes.Registration;
 import com.xtri6.grimpipes.item.ImprintItem;
 import com.xtri6.grimpipes.item.PipeItem;
@@ -31,7 +30,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -65,17 +63,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * two (or more) pipes share the same side of a chest or machine.
  */
 public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
-    public static final MapCodec<PipeBlock> CODEC = simpleCodec(PipeBlock::new);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public PipeBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -89,7 +81,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
@@ -100,17 +92,17 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return PipeGeometry.shape(keyAt(level, pos));
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return !state.getValue(WATERLOGGED);
     }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
         return false;
     }
 
@@ -124,12 +116,12 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) {
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
@@ -153,7 +145,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
         super.neighborChanged(state, level, pos, block, fromPos, moving);
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof PipeBlockEntity be) {
             be.refreshConnections();
@@ -164,7 +156,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
 
     /** Breaking a Soul Linked pipe also clears the link on the other end, so it doesn't claim a partner that's gone. */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof PipeBlockEntity be
                 && be.link() != null) {
             be.unlinkBoth();
@@ -173,13 +165,13 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         return be instanceof PipeBlockEntity pipe ? pipe.contentsAsItems() : List.of();
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
         if (level.getBlockEntity(pos) instanceof PipeBlockEntity be) {
             PipeGeometry.Hit part = pick(be, pos, target.getLocation());
             if (part != null) {
@@ -207,10 +199,20 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (result != null) {
+            return result;
+        }
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
+    }
+
+    /** What an item does here, or null to treat the click as one with an empty hand. */
+    @Nullable
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PipeBlockEntity be)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return null;
         }
 
         // A disguised pipe: the wrench takes the facade off, everything else leaves it alone.
@@ -219,9 +221,9 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
                 if (!level.isClientSide) {
                     removeFacade(be, level, pos, player);
                 }
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return null;
         }
 
         // Sneak-click with a full block: hide the pipe inside it.
@@ -229,15 +231,15 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
                 && !(stack.getItem() instanceof PipeItem)) {
             BlockState disguise = blockItem.getBlock().defaultBlockState();
             if (!canBeFacade(disguise, level, pos)) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                return null;
             }
             if (!level.isClientSide) {
                 be.setFacade(disguise);
-                stack.consume(1, player);
+                consumeOne(stack, player);
                 net.minecraft.world.level.block.SoundType sound = disguise.getSoundType();
                 level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1f) / 2f, sound.getPitch() * 0.8f);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Dye: paint the pipe. Pipes painted different colors never join, so parallel lines stay apart.
@@ -256,7 +258,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
                     if (!clear) {
                         Deeds.done(player, Deeds.PAINT_LINE, count);
                     }
-                    return ItemInteractionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 }
                 be.setPaint(clear ? 0 : wanted);
                 level.playSound(null, pos, clear ? SoundEvents.BUCKET_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
@@ -265,7 +267,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
                         : Component.translatable("message.grimpipes.paint.set",
                                 Component.translatable("color.minecraft." + dye.getDyeColor().getName())), true);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Copy and paste end settings.
@@ -274,7 +276,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
                 PipeGeometry.Hit part = pick(be, pos, hit.getLocation());
                 ImprintItem.use(stack, be, part, player);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Swap the whole line, or pick the ends of a new one.
@@ -282,11 +284,11 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             if (!level.isClientSide) {
                 SpoolItem.useOnPipe(stack, be, pick(be, pos, hit.getLocation()), player);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         if (stack.getItem() instanceof com.xtri6.grimpipes.item.BlueprintItem) {
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // its own click handling picks the corners
+            return InteractionResult.PASS; // its own click handling picks the corners
         }
 
         // Wireless link between two pipes.
@@ -294,22 +296,22 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             if (!level.isClientSide) {
                 SoulLinkItem.use(stack, be, player);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Add another strand into this block.
         if (stack.getItem() instanceof PipeItem pipeItem) {
             if (be.has(pipeItem.type())) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // place a new pipe next to it instead
+                return null; // place a new pipe next to it instead
             }
             if (!level.isClientSide) {
                 be.addType(pipeItem.type());
                 Deeds.done(player, Deeds.PLACE + "_" + pipeItem.type().id(), 1);
                 Deeds.done(player, Deeds.BUNDLE, be.types().size());
-                stack.consume(1, player);
+                consumeOne(stack, player);
                 level.playSound(null, pos, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1f, 1.1f);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         // Speed cards go into the Input end you click.
@@ -317,16 +319,16 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             if (!level.isClientSide) {
                 applyCard(be, upgrade.tier(), stack, player, level, pos, hit);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         if (isWrench(stack)) {
             if (!level.isClientSide) {
                 useWrench(be, (ServerLevel) level, pos, player, hit);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return null;
     }
 
     /** The Input end under the crosshair, or null. */
@@ -351,7 +353,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
         ItemStack old = be.swapCard(end.type(), end.dir(), stack);
         be.claimIfUnowned(player);
         Deeds.done(player, Deeds.CARD, tier.ordinal());
-        stack.consume(1, player);
+        consumeOne(stack, player);
         if (!old.isEmpty() && !player.getAbilities().instabuild) {
             if (!player.getInventory().add(old)) {
                 player.drop(old, false);
@@ -362,8 +364,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
     }
 
     /** Empty hand on an Input end opens its card and filter screen. */
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PipeBlockEntity be)) {
             return InteractionResult.PASS;
         }
@@ -390,7 +391,7 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
         }
         be.claimIfUnowned(player);
         Component title = Component.translatable("item.grimpipes." + type.id() + "_pipe");
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new EndMenu(id, inv, be, type, side), title),
+        net.minecraftforge.network.NetworkHooks.openScreen(player, new SimpleMenuProvider((id, inv, p) -> new EndMenu(id, inv, be, type, side), title),
                 buf -> EndMenu.writeOpenData(buf, be, type, side));
     }
 
@@ -558,5 +559,11 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
 
     private static Component sideName(Direction dir) {
         return Component.translatable("side.grimpipes." + dir.getName());
+    }
+
+    private static void consumeOne(ItemStack stack, Player player) {
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
     }
 }

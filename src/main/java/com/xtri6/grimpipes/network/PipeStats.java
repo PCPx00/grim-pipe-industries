@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +15,7 @@ public final class PipeStats extends SavedData {
     private final Map<UUID, Long> items = new HashMap<>();
 
     private static PipeStats get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(PipeStats::new, PipeStats::load), NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(PipeStats::load, PipeStats::new, NAME);
     }
 
     static void add(MinecraftServer server, Map<UUID, Long> moved) {
@@ -40,7 +39,7 @@ public final class PipeStats extends SavedData {
         }
     }
 
-    private static PipeStats load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static PipeStats load(CompoundTag tag) {
         PipeStats stats = new PipeStats();
         CompoundTag list = tag.getCompound("Items");
         for (String key : list.getAllKeys()) {
@@ -54,7 +53,7 @@ public final class PipeStats extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         CompoundTag list = new CompoundTag();
         items.forEach((owner, n) -> list.putLong(owner.toString(), n));
         tag.put("Items", list);

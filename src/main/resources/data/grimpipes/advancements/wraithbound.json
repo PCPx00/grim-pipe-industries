@@ -1,0 +1,30 @@
+{
+  "parent": "grimpipes:wrench",
+  "display": {
+    "icon": {
+      "item": "grimpipes:wraithbound_upgrade"
+    },
+    "title": {
+      "translate": "advancement.grimpipes.wraithbound.title"
+    },
+    "description": {
+      "translate": "advancement.grimpipes.wraithbound.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_items": {
+      "trigger": "grimpipes:deed",
+      "conditions": {
+        "deed": "card",
+        "min": 3
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

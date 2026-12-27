@@ -9,7 +9,7 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Lets items and fluids be dragged from JEI straight into a pipe end's filter. */
 final class JeiFilterDrop implements IGhostIngredientHandler<EndScreen> {

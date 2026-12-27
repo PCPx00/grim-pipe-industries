@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.xtri6.grimpipes.Registration;
 
+import net.minecraft.world.level.Level;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -15,7 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 /**
  * The Reaper Wrench. All of its behavior lives in PipeBlock#useItemOn so that any wrench in the
- * {@code c:tools/wrench} tag works the same way.
+ * {@code forge:tools/wrench} tag works the same way.
  */
 public class WrenchItem extends Item {
     public WrenchItem(Properties properties) {
@@ -32,7 +33,7 @@ public class WrenchItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.1").withStyle(ChatFormatting.GRAY));
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.2").withStyle(ChatFormatting.GRAY));
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.wrench.3").withStyle(ChatFormatting.GRAY));

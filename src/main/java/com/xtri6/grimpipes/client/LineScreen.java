@@ -20,7 +20,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.xtri6.grimpipes.port.Net;
 
 /**
  * The network screen: every end on a line, what each one moved in the last second, and why the others don't.
@@ -76,7 +76,7 @@ public class LineScreen extends Screen {
             return;
         }
         if (ticks++ % 20 == 0) {
-            PacketDistributor.sendToServer(new Packets.AskLine(pos, type.ordinal()));
+            Net.sendToServer(new Packets.AskLine(pos, type.ordinal()));
         }
     }
 
@@ -86,7 +86,7 @@ public class LineScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double mx, double my, double dy) {
         scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, ends.size() - ROWS)));
         return true;
     }
@@ -114,8 +114,8 @@ public class LineScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics g) {
+        super.renderBackground(g);
         GuiStyle.panel(g, left, top, left + W, top + H);
     }
 
@@ -162,6 +162,7 @@ public class LineScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g);
         super.render(g, mx, my, partialTick);
         int x = left + 9;
         g.renderItem(new ItemStack(Registration.pipeItem(type)), x, top + 8);

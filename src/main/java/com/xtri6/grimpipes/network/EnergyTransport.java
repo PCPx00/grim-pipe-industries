@@ -2,7 +2,7 @@ package com.xtri6.grimpipes.network;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 /**
  * Energy routing. Each tick an Input end's energy is split evenly across outputs first, then any

@@ -10,11 +10,11 @@ import com.xtri6.grimpipes.pipe.FilterMode.Decision;
 import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * Works out what every end of a line is doing and, when nothing moves, why. Only runs while a player has the
@@ -152,7 +152,7 @@ public final class LineReport {
             }
             boolean seen = false;
             for (ItemStack t : tried) {
-                seen |= ItemStack.isSameItemSameComponents(t, peek);
+                seen |= ItemStack.isSameItemSameTags(t, peek);
             }
             if (seen) {
                 continue;
@@ -198,7 +198,7 @@ public final class LineReport {
                 worst = further(worst, Status.RESERVED);
                 continue;
             }
-            FluidStack offer = from.drain(in.copyWithAmount(Math.min(1000, in.getAmount())), IFluidHandler.FluidAction.SIMULATE);
+            FluidStack offer = from.drain(new FluidStack(in, Math.min(1000, in.getAmount())), IFluidHandler.FluidAction.SIMULATE);
             if (offer.isEmpty()) {
                 continue;
             }

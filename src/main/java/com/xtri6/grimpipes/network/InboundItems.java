@@ -9,7 +9,7 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Exposed on a pipe side set to Input, so hoppers, droppers and machines that auto-eject can push straight

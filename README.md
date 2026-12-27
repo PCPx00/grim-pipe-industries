@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/gifs/hero.gif" alt="Grim Pipe Industries" width="100%"></p>
 
 <p align="center">
-  <img src="docs/gifs/badge_neoforge.gif" alt="NeoForge 1.21.1" width="24%">
+  <b>Forge 1.20.1 version</b>
   <img src="docs/gifs/badge_pipes.gif" alt="5 pipes" width="24%">
   <img src="docs/gifs/badge_tiers.gif" alt="5 speed tiers" width="24%">
   <img src="docs/gifs/badge_lagfree.gif" alt="Lag free" width="24%">
@@ -15,7 +15,7 @@
 
 <p align="center">
   <b>Items. Fluids. Energy. Chemicals. One clean pipe.</b><br>
-  Minimal, lag-free pipes for <b>NeoForge 1.21.1</b>, built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a>.
+  Minimal, lag-free pipes for <b>Forge 1.20.1</b>, built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a>.
 </p>
 
 <p align="center"><img src="docs/gifs/showcase.gif" alt="Grim Pipe Industries in game" width="85%"></p>
@@ -92,7 +92,7 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 | Tool | What it does |
 | --- | --- |
 | **Exact match** (book button on every filter) | Off: a filter matches the item, ignoring enchantments, damage and contents. On: it must match exactly. |
-| **Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids and chemicals too. |
+| **Reaper Tag Filter** | Put it in any filter slot and type rules: `#forge:ingots` (a tag), `#forge:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids and chemicals too. |
 | **Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. Sneak-use it to undo the last line. |
 | **Reaper Blueprint** | Click two corners to copy a pipe setup with its filters, limits, paint and ends, then click a block to build it again from your inventory. Use it in the air to turn it. |
 | **Reaper Watcher** | Place it next to a pipe. It warns you when the line is stuck or an item runs low: it glows, gives a redstone signal and sends you a message with the name you gave it. |
@@ -124,7 +124,7 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 <p align="center"><img src="docs/gifs/h_tiers.gif" alt="Speed cards" width="100%"></p>
 
-Speed cards use the Grim Soul Industries tiers and colors. With Grim Soul Industries installed, a Grim Soul speed card also crafts the Soulforged card. Only **Input ends** need one: a single Soulforged card on the end that pulls runs a whole line of plain pipes at full speed. The card's color shows on the corners of the end plate.
+Speed cards use the Grim Soul Industries tiers and colors. Only **Input ends** need one: a single Soulforged card on the end that pulls runs a whole line of plain pipes at full speed. The card's color shows on the corners of the end plate.
 
 | Tier | Items | Fluid | Energy | Chemicals |
 | --- | --- | --- | --- | --- |
@@ -158,33 +158,20 @@ All of these can be changed in `config/grimpipes-common.toml`.
 <p align="center"><img src="docs/gifs/h_info.gif" alt="Requirements & Modpacks" width="100%"></p>
 
 ## Requirements
-- Minecraft **1.21.1**
-- NeoForge **21.1.0** or newer
+- Minecraft **1.20.1**
+- Forge **47.1.0** or newer
 - Optional: **Mekanism** 10.7+ for the Chemical Pipe (and the chemical part of the Omni Pipe). Tested with real Mekanism tanks. As with Mekanism's own tubes, set the machine's side configuration to Output on the side you pull from.
 
-Optional extras: **Jade** or **WTHIT** (look-at tooltips), **EMI** or **JEI** (info pages, dragging into filters), **Grim Soul Industries** (extra recipes).
+Optional extras: **Jade** or **WTHIT** (look-at tooltips), **EMI** or **JEI** (info pages, dragging into filters).
 
 Needed on both client and server.
 
 ## Compatibility
-Works with anything that uses the standard NeoForge item, fluid and energy capabilities.
+Works with anything that uses the standard Forge item, fluid and energy capabilities.
 
-Checked on a real server with all of these loaded together, moving items, fluids and energy into and back out of each block:
+Checked in game on Forge 1.20.1: Mekanism 10.4.16 (gas and infuse type lines through Chemical and Omni pipes), and the EMI, JEI, Jade and WTHIT add-ons loading.
 
-| Mod | Blocks checked |
-| --- | --- |
-| Create 6.0 | Item Vault, Depot, Fluid Tank, Basin |
-| Applied Energistics 2 | ME Interface (items), Energy Acceptor (power in) |
-| Refined Storage 2 | Controller (power in) |
-| Mekanism 10.7 | Bin, Fluid Tank, Energy Cube, Energized Smelter, chemical tanks (Chemical and Omni pipes) |
-| Powah 6.2 | Energy Cell (power in and out) |
-| Industrial Foregoing 3.6 | Block Placer (items), Fluid Extractor (power) |
-| EnderIO 8.2 | Fluid Tank, Capacitor Bank (power in and out) |
-| Grim Soul Industries | XP Tank (Liquid Experience in and out) |
-
-Machines that only use power take it in but don't give it back, as expected. Mekanism energy cubes send power out of their own output face.
-
-On the same server, a scripted play session builds a sorting wall the way a player does (placing pipes, wrench clicks, screens, tag filters, priority, a stock limit, the Imprint and two painted lines side by side) and checks that every item lands in the right chest.
+On a real server, a scripted play session builds a sorting wall the way a player does (placing pipes, wrench clicks, screens, tag filters, priority, a stock limit, the Imprint and two painted lines side by side) and checks that every item lands in the right chest.
 
 ## Building from source
 ```

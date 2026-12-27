@@ -10,12 +10,11 @@ import com.xtri6.grimpipes.pipe.FilterMode.Decision;
 import com.xtri6.grimpipes.pipe.PipeTier;
 import com.xtri6.grimpipes.pipe.RedstoneMode;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * Settings for one pipe end: its speed card and its 9-slot filter. Only Input ends use them, so a
@@ -202,7 +201,7 @@ public final class EndConfig {
         if (entry.getItem() instanceof TagFilterItem) {
             return TagFilterItem.matches(entry, stack);
         }
-        return matchComponents ? ItemStack.isSameItemSameComponents(entry, stack) : ItemStack.isSameItem(entry, stack);
+        return matchComponents ? ItemStack.isSameItemSameTags(entry, stack) : ItemStack.isSameItem(entry, stack);
     }
 
     /** One filter entry against a fluid: a tag filter by its rules, otherwise the fluid it contains (a water bucket = water). */
@@ -214,8 +213,8 @@ public final class EndConfig {
         if (contained.isEmpty()) {
             return false;
         }
-        return matchComponents ? FluidStack.isSameFluidSameComponents(contained.get(), fluid)
-                : FluidStack.isSameFluid(contained.get(), fluid);
+        return matchComponents ? contained.get().isFluidEqual(fluid)
+                : contained.get().getFluid() == fluid.getFluid();
     }
 
     public Decision decide(ItemStack stack) {
@@ -295,10 +294,10 @@ public final class EndConfig {
 
     // ---- Save ----
 
-    CompoundTag save(HolderLookup.Provider registries) {
+    CompoundTag save() {
         CompoundTag tag = new CompoundTag();
-        tag.put("Card", card.serializeNBT(registries));
-        tag.put("Filter", filter.serializeNBT(registries));
+        tag.put("Card", card.serializeNBT());
+        tag.put("Filter", filter.serializeNBT());
         tag.putInt("Mode", mode.ordinal());
         tag.putInt("Redstone", redstone.ordinal());
         tag.putInt("Priority", priority);
@@ -313,15 +312,15 @@ public final class EndConfig {
         return tag;
     }
 
-    void load(CompoundTag tag, HolderLookup.Provider registries) {
-        card.deserializeNBT(registries, tag.getCompound("Card"));
-        loadSettingsQuietly(tag, registries);
+    void load(CompoundTag tag) {
+        card.deserializeNBT(tag.getCompound("Card"));
+        loadSettingsQuietly(tag);
         ItemStack s = card.getStackInSlot(0);
         tier = s.getItem() instanceof UpgradeItem u ? u.tier() : PipeTier.HOLLOW;
     }
 
-    private void loadSettingsQuietly(CompoundTag tag, HolderLookup.Provider registries) {
-        filter.deserializeNBT(registries, tag.getCompound("Filter"));
+    private void loadSettingsQuietly(CompoundTag tag) {
+        filter.deserializeNBT(tag.getCompound("Filter"));
         mode = FilterMode.byIndex(tag.getInt("Mode"));
         redstone = RedstoneMode.byIndex(tag.getInt("Redstone"));
         priority = Math.max(MIN_PRIORITY, Math.min(MAX_PRIORITY, tag.getInt("Priority")));
@@ -334,15 +333,15 @@ public final class EndConfig {
 
     // ---- Copy / paste (Reaper Imprint): everything except the speed card ----
 
-    public CompoundTag saveSettings(HolderLookup.Provider registries) {
-        CompoundTag tag = save(registries);
+    public CompoundTag saveSettings() {
+        CompoundTag tag = save();
         tag.remove("Card");
         return tag;
     }
 
-    public void loadSettings(CompoundTag tag, HolderLookup.Provider registries) {
+    public void loadSettings(CompoundTag tag) {
         int oldPriority = priority;
-        loadSettingsQuietly(tag, registries);
+        loadSettingsQuietly(tag);
         onChanged.run();
         if (oldPriority != priority) {
             onRoutingChanged.run();

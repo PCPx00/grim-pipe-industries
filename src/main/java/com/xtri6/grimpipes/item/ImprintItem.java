@@ -14,7 +14,6 @@ import com.xtri6.grimpipes.pipe.PipeType;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -25,7 +24,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 
@@ -40,11 +38,10 @@ public class ImprintItem extends Item {
 
     @Nullable
     private static CompoundTag stored(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
             return null;
         }
-        CompoundTag tag = data.copyTag();
         return tag.contains("Settings") ? tag : null;
     }
 
@@ -58,13 +55,12 @@ public class ImprintItem extends Item {
         int t = part.type();
         PipeType type = PipeType.byIndex(t);
         Component typeName = Component.translatable("item.grimpipes." + type.id() + "_pipe");
-        var registries = player.level().registryAccess();
         if (player.isShiftKeyDown()) {
             CompoundTag tag = new CompoundTag();
-            tag.put("Settings", be.endConfig(t, part.dir()).saveSettings(registries));
+            tag.put("Settings", be.endConfig(t, part.dir()).saveSettings());
             tag.putBoolean("Input", part.arm() == PipeKey.ARM_INPUT);
             tag.putString("From", type.id());
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            stack.setTag(tag);
             player.level().playSound(null, be.getBlockPos(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
             player.displayClientMessage(Component.translatable("message.grimpipes.imprint.copied", typeName)
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -78,7 +74,7 @@ public class ImprintItem extends Item {
         boolean input = tag.getBoolean("Input");
         be.setMode(t, part.dir(), input ? ConnectionMode.INPUT : ConnectionMode.OUTPUT);
         EndConfig cfg = be.endConfig(t, part.dir());
-        cfg.loadSettings(tag.getCompound("Settings"), registries);
+        cfg.loadSettings(tag.getCompound("Settings"));
         com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.PASTE, 1);
         BlockPos pos = be.getBlockPos();
         player.level().playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.5f, 1.6f);
@@ -92,7 +88,7 @@ public class ImprintItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown() && stored(stack) != null) {
             if (!level.isClientSide) {
-                stack.remove(DataComponents.CUSTOM_DATA);
+                stack.setTag(null);
                 player.displayClientMessage(Component.translatable("message.grimpipes.imprint.cleared").withStyle(ChatFormatting.GRAY), true);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -111,7 +107,7 @@ public class ImprintItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         CompoundTag tag = stored(stack);
         if (tag != null) {
             Component from = Component.translatable("item.grimpipes." + tag.getString("From") + "_pipe");

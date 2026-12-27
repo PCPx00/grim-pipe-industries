@@ -3,21 +3,21 @@ package com.xtri6.grimpipes;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
  * Pipe speeds per tier. Pack devs can edit these in config/grimpipes-common.toml.
  * Tier order: hollow, whispering, restless, wraithbound, soulforged.
  */
 public final class Config {
-    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
     private static final String[] TIERS = {"hollow", "whispering", "restless", "wraithbound", "soulforged"};
 
-    public static final List<ModConfigSpec.IntValue> ITEMS_PER_OP = new ArrayList<>();
-    public static final List<ModConfigSpec.IntValue> ITEM_INTERVAL = new ArrayList<>();
-    public static final List<ModConfigSpec.IntValue> FLUID_RATE = new ArrayList<>();
-    public static final List<ModConfigSpec.IntValue> ENERGY_RATE = new ArrayList<>();
-    public static final List<ModConfigSpec.IntValue> CHEMICAL_RATE = new ArrayList<>();
+    public static final List<ForgeConfigSpec.IntValue> ITEMS_PER_OP = new ArrayList<>();
+    public static final List<ForgeConfigSpec.IntValue> ITEM_INTERVAL = new ArrayList<>();
+    public static final List<ForgeConfigSpec.IntValue> FLUID_RATE = new ArrayList<>();
+    public static final List<ForgeConfigSpec.IntValue> ENERGY_RATE = new ArrayList<>();
+    public static final List<ForgeConfigSpec.IntValue> CHEMICAL_RATE = new ArrayList<>();
 
     private static final int[] D_ITEMS = {4, 16, 32, 64, 256};
     private static final int[] D_INTERVAL = {10, 10, 5, 2, 1};
@@ -25,12 +25,12 @@ public final class Config {
     private static final int[] D_ENERGY = {1_000, 8_000, 64_000, 512_000, 4_096_000};
     private static final int[] D_CHEMICAL = {200, 800, 3_200, 12_800, 51_200};
 
-    public static final ModConfigSpec.IntValue IDLE_BACKOFF_MAX;
-    public static final ModConfigSpec.IntValue FLUID_INTERVAL;
-    public static final ModConfigSpec.BooleanValue FLOW_ANIMATION;
-    public static final ModConfigSpec.IntValue SOUL_LINK_RANGE;
-    public static final ModConfigSpec.BooleanValue CROSS_DIMENSION_LINKS;
-    public static final ModConfigSpec.IntValue SPOOL_LENGTH;
+    public static final ForgeConfigSpec.IntValue IDLE_BACKOFF_MAX;
+    public static final ForgeConfigSpec.IntValue FLUID_INTERVAL;
+    public static final ForgeConfigSpec.BooleanValue FLOW_ANIMATION;
+    public static final ForgeConfigSpec.IntValue SOUL_LINK_RANGE;
+    public static final ForgeConfigSpec.BooleanValue CROSS_DIMENSION_LINKS;
+    public static final ForgeConfigSpec.IntValue SPOOL_LENGTH;
 
     static {
         BUILDER.comment("Speeds for each pipe tier. Each value applies to ONE pipe end (one side of one pipe).").push("tiers");
@@ -79,7 +79,7 @@ public final class Config {
         BUILDER.pop();
     }
 
-    public static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private Config() {
     }

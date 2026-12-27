@@ -6,7 +6,7 @@ import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.pipe.ResourceKind;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 /**
  * Lets generators that push power (instead of letting it be pulled) feed a pipe side set to Input.

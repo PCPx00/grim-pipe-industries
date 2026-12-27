@@ -21,7 +21,6 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -33,12 +32,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelProperty;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Data holder for one pipe block. It never ticks: all transport is done by {@link NetworkManager}.
@@ -320,7 +321,7 @@ public class PipeBlockEntity extends BlockEntity {
         CompoundTag saved = new CompoundTag();
         for (int i = 0; i < SLOTS; i++) {
             if (ends[i] != null && level != null && has(PipeType.byIndex(i / 6))) {
-                CompoundTag end = ends[i].saveSettings(level.registryAccess());
+                CompoundTag end = ends[i].saveSettings();
                 if (!ends[i].isDefaultSettings()) {
                     saved.put(String.valueOf(i), end);
                 }
@@ -345,7 +346,7 @@ public class PipeBlockEntity extends BlockEntity {
                 Direction turned = rotation.rotate(d);
                 modes[slot(t, turned)] = i < from.length ? (byte) ConnectionMode.byIndex(from[i]).ordinal() : (byte) ConnectionMode.OUTPUT.ordinal();
                 if (saved.contains(String.valueOf(i))) {
-                    endConfig(t, turned).loadSettings(saved.getCompound(String.valueOf(i)), level.registryAccess());
+                    endConfig(t, turned).loadSettings(saved.getCompound(String.valueOf(i)));
                 }
             }
         }
@@ -364,11 +365,11 @@ public class PipeBlockEntity extends BlockEntity {
             int j = slot(to.ordinal(), d);
             modes[j] = modes[i];
             modes[i] = (byte) ConnectionMode.OUTPUT.ordinal();
-            CompoundTag saved = ends[i] == null ? null : ends[i].save(level.registryAccess());
+            CompoundTag saved = ends[i] == null ? null : ends[i].save();
             ends[i] = null;
             ends[j] = null;
             if (saved != null) {
-                endConfig(to.ordinal(), d).load(saved, level.registryAccess());
+                endConfig(to.ordinal(), d).load(saved);
             }
         }
         typeMask = typeMask & ~from.bit() | to.bit();
@@ -426,7 +427,7 @@ public class PipeBlockEntity extends BlockEntity {
                     other.refreshConnections();
                 }
             }
-            server.invalidateCapabilities(worldPosition);
+            resetCapabilities();
             NetworkManager.get(server).invalidate(worldPosition);
         }
     }
@@ -496,7 +497,7 @@ public class PipeBlockEntity extends BlockEntity {
         if (changed) {
             key = next;
             setChanged();
-            server.invalidateCapabilities(worldPosition);
+            resetCapabilities();
             NetworkManager.get(server).invalidate(worldPosition);
         }
         if (changed || forceSync) {
@@ -508,9 +509,9 @@ public class PipeBlockEntity extends BlockEntity {
     private static boolean hasAnyCapability(ServerLevel level, PipeType type, BlockPos pos, Direction side) {
         for (ResourceKind kind : type.kinds()) {
             boolean found = switch (kind) {
-                case ITEM -> level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side) != null;
-                case FLUID -> level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side) != null;
-                case ENERGY -> level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side) != null;
+                case ITEM -> com.xtri6.grimpipes.port.BlockCapabilityCache.get(level, ForgeCapabilities.ITEM_HANDLER, pos, side) != null;
+                case FLUID -> com.xtri6.grimpipes.port.BlockCapabilityCache.get(level, ForgeCapabilities.FLUID_HANDLER, pos, side) != null;
+                case ENERGY -> com.xtri6.grimpipes.port.BlockCapabilityCache.get(level, ForgeCapabilities.ENERGY, pos, side) != null;
                 case CHEMICAL -> Chemicals.bridge() != null && Chemicals.bridge().hasHandler(level, pos, side);
             };
             if (found) {
@@ -587,6 +588,42 @@ public class PipeBlockEntity extends BlockEntity {
         return inboundCached(t, side, ResourceKind.CHEMICAL, () -> Chemicals.bridge().createInbound(this, t, side));
     }
 
+    /** What neighbors were told they can use, until the pipe changes. */
+    private final java.util.Map<java.util.Map.Entry<Capability<?>, Direction>, LazyOptional<?>> offered = new java.util.HashMap<>();
+
+    private void resetCapabilities() {
+        List<LazyOptional<?>> old = new ArrayList<>(offered.values());
+        offered.clear();
+        old.forEach(LazyOptional::invalidate);
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+        if (side == null || remove || level == null || level.isClientSide) {
+            return super.getCapability(cap, side);
+        }
+        var where = java.util.Map.<Capability<?>, Direction>entry(cap, side);
+        LazyOptional<?> known = offered.get(where);
+        if (known == null) {
+            Object handler = cap == ForgeCapabilities.ITEM_HANDLER ? inboundItems(side)
+                    : cap == ForgeCapabilities.FLUID_HANDLER ? inboundFluids(side)
+                    : cap == ForgeCapabilities.ENERGY ? inboundEnergy(side)
+                    : Chemicals.bridge() != null && inboundChemicals(side) != null ? Chemicals.bridge().inbound(inboundChemicals(side), cap) : null;
+            if (handler == null) {
+                return super.getCapability(cap, side);
+            }
+            known = LazyOptional.of(() -> handler);
+            offered.put(where, known);
+        }
+        return known.cast();
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        resetCapabilities();
+    }
+
     // ---- Lifecycle ----
 
     @Override
@@ -608,14 +645,14 @@ public class PipeBlockEntity extends BlockEntity {
     // ---- Save / sync ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Types", typeMask);
         tag.putByteArray("Modes", modes.clone());
         CompoundTag endTag = new CompoundTag();
         for (int i = 0; i < SLOTS; i++) {
             if (ends[i] != null && !ends[i].isDefault()) {
-                endTag.put(String.valueOf(i), ends[i].save(registries));
+                endTag.put(String.valueOf(i), ends[i].save());
             }
         }
         if (!endTag.isEmpty()) {
@@ -648,8 +685,8 @@ public class PipeBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         typeMask = tag.getInt("Types") & 31;
         if (!tag.getBoolean("SyncOnly")) {
             paint = tag.getByte("Paint") & 31;
@@ -662,14 +699,14 @@ public class PipeBlockEntity extends BlockEntity {
             if (endTag.contains(k)) {
                 int type = i / 6;
                 Direction dir = Direction.from3DDataValue(i % 6);
-                endConfig(type, dir).load(endTag.getCompound(k), registries);
+                endConfig(type, dir).load(endTag.getCompound(k));
             } else if (ends[i] != null) {
                 ends[i] = null;
             }
         }
         BlockState oldFacade = facade;
         facade = tag.contains("Facade")
-                ? net.minecraft.nbt.NbtUtils.readBlockState(registries.lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK), tag.getCompound("Facade"))
+                ? net.minecraft.nbt.NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("Facade"))
                 : null;
         if (facade != null && facade.isAir()) {
             facade = null;
@@ -695,7 +732,7 @@ public class PipeBlockEntity extends BlockEntity {
 
     /** Clients only need the strands and the render key, not card or filter contents. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Types", typeMask);
         tag.putByteArray("Modes", modes.clone());

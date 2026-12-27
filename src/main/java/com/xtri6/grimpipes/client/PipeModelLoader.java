@@ -15,13 +15,13 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
+import net.minecraftforge.client.model.geometry.IGeometryLoader;
+import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
 
 /** Model loader {@code grimpipes:pipe}, referenced from models/block/reaper_pipe.json. */
 public final class PipeModelLoader implements IGeometryLoader<PipeModelLoader.Geometry> {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, "pipe");
+    public static final ResourceLocation ID = new ResourceLocation(GrimPipes.MODID, "pipe");
 
     @Override
     public Geometry read(JsonObject json, JsonDeserializationContext context) {
@@ -31,7 +31,7 @@ public final class PipeModelLoader implements IGeometryLoader<PipeModelLoader.Ge
     public static final class Geometry implements IUnbakedGeometry<Geometry> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites,
-                               ModelState state, ItemOverrides overrides) {
+                               ModelState state, ItemOverrides overrides, ResourceLocation modelLocation) {
             PipeBakedModel.Sprites s = new PipeBakedModel.Sprites();
             for (PipeType t : PipeType.VALUES) {
                 int i = t.ordinal();
@@ -53,6 +53,6 @@ public final class PipeModelLoader implements IGeometryLoader<PipeModelLoader.Ge
     }
 
     private static Material material(String path) {
-        return new Material(InventoryMenu.BLOCK_ATLAS, ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, path));
+        return new Material(InventoryMenu.BLOCK_ATLAS, new ResourceLocation(GrimPipes.MODID, path));
     }
 }

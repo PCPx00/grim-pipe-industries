@@ -69,7 +69,9 @@ public class PipeItem extends BlockItem {
                 be.addType(type);
                 Deeds.done(context.getPlayer(), Deeds.PLACE + "_" + type.id(), 1);
                 Deeds.done(context.getPlayer(), Deeds.BUNDLE, be.types().size());
-                context.getItemInHand().consume(1, context.getPlayer());
+                if (context.getPlayer() == null || !context.getPlayer().getAbilities().instabuild) {
+                    context.getItemInHand().shrink(1);
+                }
                 level.playSound(null, front, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1f, 1.1f);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -78,7 +80,7 @@ public class PipeItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes." + type.id() + "_pipe").withStyle(ChatFormatting.GRAY));
         if (type.carries(ResourceKind.CHEMICAL) && Chemicals.bridge() == null) {
             TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.needs_mekanism").withStyle(ChatFormatting.DARK_GRAY));

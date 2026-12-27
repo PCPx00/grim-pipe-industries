@@ -21,9 +21,9 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.model.IDynamicBakedModel;
+import net.minecraftforge.client.model.data.ModelData;
 
 /**
  * Builds pipe geometry from the block's {@link PipeKey}. Quads are generated once per distinct key and
@@ -93,15 +93,6 @@ public final class PipeBakedModel implements IDynamicBakedModel {
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
         BlockState facade = data.get(PipeBlockEntity.MODEL_FACADE);
         return facade != null ? facadeModel(facade).getRenderTypes(facade, rand, ModelData.EMPTY) : RENDER_TYPES;
-    }
-
-    @Override
-    public net.neoforged.neoforge.common.util.TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
-        BlockState facade = data.get(PipeBlockEntity.MODEL_FACADE);
-        if (facade != null) {
-            return facadeModel(facade).useAmbientOcclusion(facade, ModelData.EMPTY, renderType);
-        }
-        return net.neoforged.neoforge.common.util.TriState.FALSE;
     }
 
     private static BakedModel facadeModel(BlockState facade) {

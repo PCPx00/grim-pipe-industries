@@ -75,7 +75,7 @@ public class SpoolItem extends Item {
 
     @Nullable
     public static BlockPos start(ItemStack stack, Level level) {
-        GlobalPos pos = stack.get(Registration.SPOOL_START.get());
+        GlobalPos pos = Registration.SPOOL_START.get(stack);
         return pos != null && pos.dimension() == level.dimension() ? pos.pos() : null;
     }
 
@@ -163,14 +163,14 @@ public class SpoolItem extends Item {
         }
         BlockPos from = start(stack, level);
         if (from == null) {
-            stack.set(Registration.SPOOL_START.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+            Registration.SPOOL_START.set(stack, GlobalPos.of(level.dimension(), pos.immutable()));
             level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.7f, 1.4f);
             tell(player, ChatFormatting.LIGHT_PURPLE, "start", name(type));
             return;
         }
         int laid = lay(level, player, path(from, pos), type);
         if (laid >= 0) {
-            stack.remove(Registration.SPOOL_START.get());
+            Registration.SPOOL_START.remove(stack);
         }
     }
 
@@ -272,8 +272,8 @@ public class SpoolItem extends Item {
 
     /** Sneaking forgets the start, or without one takes back the last line or blueprint. */
     private static void clearOrUndo(ItemStack stack, Player player) {
-        if (stack.has(Registration.SPOOL_START.get())) {
-            stack.remove(Registration.SPOOL_START.get());
+        if (Registration.SPOOL_START.has(stack)) {
+            Registration.SPOOL_START.remove(stack);
             tell(player, ChatFormatting.GRAY, "cleared");
             return;
         }
@@ -306,11 +306,11 @@ public class SpoolItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return stack.has(Registration.SPOOL_START.get());
+        return Registration.SPOOL_START.has(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         for (int i = 1; i <= 3; i++) {
             TooltipText.add(tooltip, Component.translatable("tooltip.grimpipes.spool." + i).withStyle(ChatFormatting.GRAY));
         }

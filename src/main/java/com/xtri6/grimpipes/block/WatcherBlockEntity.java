@@ -22,7 +22,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -32,11 +31,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import com.xtri6.grimpipes.port.Net;
 
 /** Checks the line next to it every two seconds and raises or clears its alarm. */
 public class WatcherBlockEntity extends BlockEntity {
@@ -102,7 +101,7 @@ public class WatcherBlockEntity extends BlockEntity {
     public void open(ServerPlayer player) {
         PipeBlockEntity pipe = pipe();
         check(false);
-        PacketDistributor.sendToPlayer(player, new Packets.OpenWatcher(worldPosition, settings, pipe == null ? 0 : pipe.typeMask(), wrong, status));
+        Net.sendToPlayer(player, new Packets.OpenWatcher(worldPosition, settings, pipe == null ? 0 : pipe.typeMask(), wrong, status));
     }
 
     public void tick() {
@@ -180,7 +179,7 @@ public class WatcherBlockEntity extends BlockEntity {
                         IFluidHandler h = e.fluids();
                         for (int t = 0; h != null && t < h.getTanks(); t++) {
                             FluidStack in = h.getFluidInTank(t);
-                            total += FluidStack.isSameFluid(in, fluid.get()) ? in.getAmount() : 0;
+                            total += (in.getFluid() == fluid.get().getFluid()) ? in.getAmount() : 0;
                         }
                         continue;
                     }
@@ -219,14 +218,14 @@ public class WatcherBlockEntity extends BlockEntity {
     // ---- Save ----
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putString("Name", settings.name());
         tag.putInt("Strand", settings.strand());
         tag.putBoolean("Low", settings.low());
         tag.putInt("Amount", settings.amount());
         if (!settings.item().isEmpty()) {
-            tag.put("Item", settings.item().save(registries));
+            tag.put("Item", settings.item().save(new CompoundTag()));
         }
         tag.putBoolean("Message", settings.message());
         if (owner != null) {
@@ -235,11 +234,11 @@ public class WatcherBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         if (tag.contains("Amount")) {
             settings = new WatcherSettings(tag.getString("Name"), tag.getInt("Strand"), tag.getBoolean("Low"), tag.getInt("Amount"),
-                    ItemStack.parseOptional(registries, tag.getCompound("Item")), tag.getBoolean("Message"));
+                    ItemStack.of(tag.getCompound("Item")), tag.getBoolean("Message"));
         }
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
     }

@@ -68,8 +68,8 @@ final class QuadBuilder {
             data[base + 1] = Float.floatToRawIntBits(p[1] / 16f);
             data[base + 2] = Float.floatToRawIntBits(p[2] / 16f);
             data[base + 3] = 0xFFFFFFFF;
-            data[base + 4] = Float.floatToRawIntBits(sprite.getU(u));
-            data[base + 5] = Float.floatToRawIntBits(sprite.getV(w));
+            data[base + 4] = Float.floatToRawIntBits(sprite.getU(u * 16f));
+            data[base + 5] = Float.floatToRawIntBits(sprite.getV(w * 16f));
             data[base + 6] = glow ? FULL_BRIGHT : 0;
             data[base + 7] = packNormal(face);
         }

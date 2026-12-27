@@ -23,8 +23,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 
 /** Places pipes for the Reaper Spool and Blueprint, and remembers each player's last job so it can be taken back. */
 public final class PipePlacer {
@@ -47,8 +47,8 @@ public final class PipePlacer {
         boolean water = level.getFluidState(p).getType() == Fluids.WATER;
         BlockState state = Registration.PIPE.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, water);
         level.setBlockAndUpdate(p, state);
-        if (EventHooks.onBlockPlace(player, before, Direction.UP)) {
-            before.restore(Block.UPDATE_ALL);
+        if (ForgeEventFactory.onBlockPlace(player, before, Direction.UP)) {
+            before.restore(true);
             return null;
         }
         if (level.getBlockEntity(p) instanceof PipeBlockEntity be) {

@@ -21,7 +21,7 @@ import snownee.jade.api.config.IPluginConfig;
 /** Jade tooltips (see {@link PipeInfo}). Only loaded by Jade. */
 @WailaPlugin
 public final class JadePlugin implements IWailaPlugin {
-    static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, "pipe");
+    static final ResourceLocation UID = new ResourceLocation(GrimPipes.MODID, "pipe");
 
     @Override
     public void register(IWailaCommonRegistration registration) {

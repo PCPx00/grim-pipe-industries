@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DAD",
+    "AUA",
+    "DAD"
+  ],
+  "key": {
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "U": {
+      "item": "grimpipes:whispering_upgrade"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "grimpipes:restless_upgrade"
+  }
+}

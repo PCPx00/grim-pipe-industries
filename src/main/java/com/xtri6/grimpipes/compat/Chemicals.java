@@ -49,6 +49,10 @@ public final class Chemicals {
         /** Pulls chemicals from an Input end into the network's outputs. Returns the amount moved. */
         long pull(PipeNetwork net, Endpoint src, long amount);
 
+        /** Id of a chemical dragged in from an item list, or null if the object isn't one. */
+        @Nullable
+        net.minecraft.resources.ResourceLocation idOf(Object ingredient);
+
         /** Why an Input end is or isn't moving chemicals (for the network screen). */
         LineReport.Status diagnose(PipeNetwork net, Endpoint src);
 

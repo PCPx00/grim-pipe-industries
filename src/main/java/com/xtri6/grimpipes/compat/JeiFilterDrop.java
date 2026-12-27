@@ -41,7 +41,7 @@ final class JeiFilterDrop implements IGhostIngredientHandler<EndScreen> {
         if (ingredient instanceof ItemStack stack) {
             return stack;
         }
-        return ingredient instanceof FluidStack fluid && !fluid.isEmpty() ? FilterDrop.fluid(fluid.getFluid()) : ItemStack.EMPTY;
+        return ingredient instanceof FluidStack fluid && !fluid.isEmpty() ? FilterDrop.fluid(fluid.getFluid()) : FilterDrop.chemical(ingredient);
     }
 
     @Override

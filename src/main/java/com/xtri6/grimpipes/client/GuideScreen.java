@@ -19,7 +19,7 @@ public class GuideScreen extends Screen {
     private static final int W = 230;
     private static final int H = 200;
     /** Reading order. Numbers are the page keys in the lang file. */
-    private static final int[] ORDER = {0, 1, 2, 14, 3, 4, 5, 15, 13, 6, 7, 8, 16, 9, 10, 12, 11};
+    private static final int[] ORDER = {0, 1, 2, 14, 3, 4, 5, 15, 13, 17, 6, 7, 18, 8, 16, 9, 10, 12, 11};
     private static final int PAGES = ORDER.length;
     private static int lastPage;
 
@@ -77,6 +77,8 @@ public class GuideScreen extends Screen {
             case 14 -> new ItemStack(Registration.SPOOL.get());
             case 15 -> new ItemStack(Items.WRITABLE_BOOK);
             case 16 -> new ItemStack(Registration.ABYSSAL_LINK.get());
+            case 17 -> new ItemStack(Registration.WATCHER.get());
+            case 18 -> new ItemStack(Registration.BLUEPRINT.get());
             default -> new ItemStack(Items.DEEPSLATE_TILES);
         };
     }

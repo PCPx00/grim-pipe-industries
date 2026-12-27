@@ -34,7 +34,7 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  *     <li>Input ends: speed card slot, filter (Whitelist / Blacklist / Void) and redstone control.</li>
  *     <li>Output ends: priority and filter (Whitelist / Blacklist).</li>
  * </ul>
- * Filters only exist on strands that carry items or fluids.
+ * Energy ends have no filter.
  * <pre>
  * [Input only] slot 0     speed card
  * next 9 slots            filter (ghost: clicking stores a copy, the real item stays with the player), if shown
@@ -43,16 +43,16 @@ import net.neoforged.neoforge.items.SlotItemHandler;
  */
 public class EndMenu extends AbstractContainerMenu {
     public static final int WIDTH = 176;
-    public static final int HEIGHT = 240;
+    public static final int HEIGHT = 216;
     public static final int CARD_X = 26;
-    public static final int CARD_Y = 48;
+    public static final int CARD_Y = 35;
     public static final int FILTER_X = 90;
     /** Input ends: column right of the filter that sets how much always stays in the source. */
     public static final int KEEP_X = 151;
-    public static final int FILTER_Y = 48;
-    public static final int INV_Y = 160;
+    public static final int FILTER_Y = 35;
+    public static final int INV_Y = 136;
     /** Row of labeled controls between the filter and the inventory. */
-    public static final int CONTROLS_Y = 131;
+    public static final int CONTROLS_Y = 118;
 
     public static final int BTN_MODE = 0;
     public static final int BTN_REDSTONE = 1;
@@ -134,9 +134,9 @@ public class EndMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    /** Filters apply to items and fluids; energy and chemical ends have none. */
+    /** Everything but energy can be filtered. */
     public static boolean hasFilter(PipeType type) {
-        return type.carries(ResourceKind.ITEM) || type.carries(ResourceKind.FLUID);
+        return type != PipeType.ENERGY;
     }
 
     /** Opens the screen packet for an end (server side). */
@@ -297,6 +297,18 @@ public class EndMenu extends AbstractContainerMenu {
             }
         }
         return true;
+    }
+
+    public static final int NUMBER_PRIORITY = 0;
+    public static final int NUMBER_AMOUNT = 1;
+
+    /** A number typed into the screen. Server side; the setters keep it in range. */
+    public void setNumber(int what, int value) {
+        if (what == NUMBER_PRIORITY && !input) {
+            data.set(DATA_PRIORITY, value);
+        } else if (what == NUMBER_AMOUNT && showFilter) {
+            data.set(DATA_STOCK, value);
+        }
     }
 
     /** Stores a marker copy in one filter slot (dragged in from an item list). Server side. */

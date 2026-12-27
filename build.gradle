@@ -122,6 +122,14 @@ neoForge {
             systemProperty 'grimpipes.guiaudit', 'true'
             programArguments.addAll '--quickPlaySingleplayer', 'smoke', '--width', '854', '--height', '480'
         }
+        // Films the new features for the project page (xvfb-run ./gradlew runFeatureShots -Pgsi)
+        featureShots {
+            client()
+            gameDirectory = project.file('run-smoke')
+            systemProperty 'grimpipes.shots', 'true'
+            systemProperty 'grimpipes.shots.features', 'true'
+            programArguments.addAll '--quickPlaySingleplayer', 'smoke', '--width', '960', '--height', '540'
+        }
         // DEV-ONLY-SMOKE-END
 
         gameTestServer {
@@ -200,6 +208,9 @@ dependencies {
         if (file('../gsi/build/libs/grimsoul-1.0.1.jar').exists()) {
             localRuntime files('../gsi/build/libs/grimsoul-1.0.1.jar')
         }
+    }
+    if (project.hasProperty('gsi') && file('../gsi/build/libs/grimsoul-1.0.1.jar').exists()) {
+        localRuntime files('../gsi/build/libs/grimsoul-1.0.1.jar')
     }
     if (project.hasProperty('emi')) {
         localRuntime "maven.modrinth:emi:${emi_version}"

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 — Reaper Watcher, Reaper Blueprint and chemical filters
+
+**New**
+- **Reaper Watcher:** place it next to a pipe and it keeps an eye on that line. Give it a name and pick what it warns about: the line is stuck, or an item is running low. While something is wrong it glows, gives a redstone signal and sends you a message.
+- **Reaper Blueprint:** click two corners to copy a pipe setup with its filters, limits, paint and Input / Output ends, then click a block to build it again from your inventory. Use it in the air to turn it. Speed cards, facades and Soul Links are not copied.
+- **Undo for the Reaper Spool:** sneak-use it to take back the last line you laid. It takes back a blueprint too, and you get the pipes back.
+- **Chemical filters:** filters, stock limits and Keep now work for chemicals. Click a filter with a filled chemical tank, drag a chemical in from EMI or JEI, or use a Reaper Tag Filter. On an Omni pipe, a filter that only lists items and fluids still leaves chemicals alone.
+- **Type numbers:** click the number for Priority, Stock limit or Keep and type it, or scroll over it.
+
+**Changed**
+- **Shorter end screens:** the EMI search bar no longer covers your hotbar.
+
+**Field guide**
+- New pages for the Watcher and the Blueprint, for 19 in total, in all seven languages.
+
+**Note:** the server and every player need 1.7.0.
+
 ## 1.6.0 — Network screen, Reaper Spool, saved filters and links between dimensions
 
 **New**

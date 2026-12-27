@@ -55,7 +55,9 @@ final class WorldOverlay {
         if (highlight != null && mc.level.getGameTime() > highlightUntil) {
             highlight = null;
         }
-        if (highlight == null && !spooling) {
+        ItemStack print = mc.player.getMainHandItem().is(Registration.BLUEPRINT.get()) ? mc.player.getMainHandItem() : mc.player.getOffhandItem();
+        boolean printing = print.is(Registration.BLUEPRINT.get());
+        if (highlight == null && !spooling && !printing) {
             return;
         }
         PoseStack pose = event.getPoseStack();
@@ -71,6 +73,9 @@ final class WorldOverlay {
         }
         if (spooling) {
             spool(mc, pose, lines, spool);
+        }
+        if (printing) {
+            blueprint(mc, pose, lines, print);
         }
         pose.popPose();
         buffers.endBatch(RenderType.lines());
@@ -102,6 +107,25 @@ final class WorldOverlay {
             mc.gui.setOverlayMessage(Component.translatable("message.grimpipes.spool.preview", needed,
                     Component.translatable("item.grimpipes." + type.id() + "_pipe"))
                     .withStyle(ok ? net.minecraft.ChatFormatting.LIGHT_PURPLE : net.minecraft.ChatFormatting.RED), false);
+        }
+    }
+
+    /** The box being copied, or where a copied setup would go. */
+    private static void blueprint(Minecraft mc, PoseStack pose, VertexConsumer lines, ItemStack print) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        if (!print.has(Registration.BLUEPRINT_DATA.get())) {
+            BlockPos start = SpoolItem.start(print, mc.level);
+            if (start != null) {
+                LevelRenderer.renderLineBox(pose, lines, AABB.encapsulatingFullBlocks(start, hit.getBlockPos()).inflate(0.02), 0.72f, 0.55f, 1f, 1f);
+            }
+            return;
+        }
+        BlockPos aim = SpoolItem.aim(mc.level, hit.getBlockPos(), hit.getDirection());
+        for (com.xtri6.grimpipes.item.BlueprintItem.Part part : com.xtri6.grimpipes.item.BlueprintItem.parts(print)) {
+            BlockPos p = aim.offset(part.offset());
+            box(pose, lines, p, -0.3, com.xtri6.grimpipes.item.BlueprintItem.fits(mc.level, p) ? 0xFFB98CFF : 0xFFFF4040);
         }
     }
 

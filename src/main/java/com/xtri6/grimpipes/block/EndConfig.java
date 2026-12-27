@@ -167,7 +167,12 @@ public final class EndConfig {
     }
 
     public boolean isDefault() {
-        return card.getStackInSlot(0).isEmpty() && filterEmpty && mode == FilterMode.BLACKLIST
+        return card.getStackInSlot(0).isEmpty() && isDefaultSettings();
+    }
+
+    /** Whether everything but the card is as it was on a new end. */
+    boolean isDefaultSettings() {
+        return filterEmpty && mode == FilterMode.BLACKLIST
                 && redstone == RedstoneMode.ALWAYS && priority == 0 && stock == 0 && reserve == 0
                 && distribution == Distribution.ROUND_ROBIN && !matchComponents;
     }
@@ -226,6 +231,29 @@ public final class EndConfig {
             return mode == FilterMode.WHITELIST ? Decision.BLOCK : Decision.PASS;
         }
         return decide(matchesFluid(fluid));
+    }
+
+    // ---- Chemicals: the Mekanism bridge says which entries match, the mode rules are the same ----
+
+    public boolean anyEntry(java.util.function.Predicate<ItemStack> test) {
+        for (int i = 0; i < FILTER_SLOTS && !filterEmpty; i++) {
+            ItemStack f = filter.getStackInSlot(i);
+            if (!f.isEmpty() && test.test(f)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public Decision decideWith(java.util.function.Predicate<ItemStack> matches) {
+        if (filterEmpty) {
+            return mode == FilterMode.WHITELIST ? Decision.BLOCK : Decision.PASS;
+        }
+        return decide(anyEntry(matches));
+    }
+
+    public boolean acceptsWith(java.util.function.Predicate<ItemStack> matches) {
+        return anyEntry(matches) == (mode == FilterMode.WHITELIST);
     }
 
     // ---- Output ends: what they accept ----

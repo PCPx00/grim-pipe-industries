@@ -23,6 +23,14 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new LineScreen(pos.immutable(), type));
     }
 
+    public static void openWatcher(com.xtri6.grimpipes.packet.Packets.OpenWatcher msg) {
+        if (Minecraft.getInstance().screen instanceof WatcherScreen screen && screen.isFor(msg.pos())) {
+            screen.update(msg);
+        } else {
+            Minecraft.getInstance().setScreen(new WatcherScreen(msg));
+        }
+    }
+
     public static void openFilterLibrary(EndScreen from) {
         Minecraft.getInstance().setScreen(new FilterLibraryScreen(from));
     }

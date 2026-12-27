@@ -4,6 +4,8 @@ import com.xtri6.grimpipes.GrimPipes;
 import com.xtri6.grimpipes.block.PipeBlock;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.block.SavedFilter;
+import com.xtri6.grimpipes.block.WatcherBlockEntity;
+import com.xtri6.grimpipes.block.WatcherSettings;
 import com.xtri6.grimpipes.item.TagFilterItem;
 import com.xtri6.grimpipes.menu.EndMenu;
 import com.xtri6.grimpipes.network.Deeds;
@@ -52,12 +54,15 @@ public final class Packets {
     }
 
     private static void onRegister(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("2");
+        PayloadRegistrar r = event.registrar("3");
         r.playToServer(OpenEnd.TYPE, OpenEnd.CODEC, Packets::handleOpenEnd);
         r.playToServer(ToggleEnd.TYPE, ToggleEnd.CODEC, Packets::handleToggleEnd);
         r.playToServer(SetTagFilter.TYPE, SetTagFilter.CODEC, Packets::handleSetTagFilter);
         r.playToServer(SetFilterEntry.TYPE, SetFilterEntry.CODEC, Packets::handleSetFilterEntry);
         r.playToServer(ApplyFilter.TYPE, ApplyFilter.CODEC, Packets::handleApplyFilter);
+        r.playToServer(SetNumber.TYPE, SetNumber.CODEC, Packets::handleSetNumber);
+        r.playToServer(SaveWatcher.TYPE, SaveWatcher.CODEC, Packets::handleSaveWatcher);
+        r.playToClient(OpenWatcher.TYPE, OpenWatcher.CODEC, (msg, ctx) -> com.xtri6.grimpipes.client.ClientHooks.openWatcher(msg));
         r.playToServer(AskLine.TYPE, AskLine.CODEC, Packets::handleAskLine);
         r.playToClient(LineInfo.TYPE, LineInfo.CODEC, (msg, ctx) -> com.xtri6.grimpipes.client.ClientHooks.showLine(msg));
         r.playToClient(Rates.TYPE, Rates.CODEC, (msg, ctx) -> SyncedRates.apply(msg.values()));
@@ -176,6 +181,63 @@ public final class Packets {
         EndMenu menu = openMenu(ctx, msg.containerId());
         if (menu != null) {
             menu.setFilterEntry(msg.slot(), msg.stack());
+        }
+    }
+
+    // ---- A number typed into an end screen ----
+
+    public record SetNumber(int containerId, int what, int value) implements CustomPacketPayload {
+        public static final Type<SetNumber> TYPE = new Type<>(id("set_number"));
+        public static final StreamCodec<ByteBuf, SetNumber> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, SetNumber::containerId, ByteBufCodecs.VAR_INT, SetNumber::what,
+                ByteBufCodecs.VAR_INT, SetNumber::value, SetNumber::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private static void handleSetNumber(SetNumber msg, IPayloadContext ctx) {
+        EndMenu menu = openMenu(ctx, msg.containerId());
+        if (menu != null) {
+            menu.setNumber(msg.what(), msg.value());
+        }
+    }
+
+    // ---- Reaper Watcher settings ----
+
+    /** Everything the watcher screen shows. {@code strands} is which strand types the pipe next to it holds. */
+    public record OpenWatcher(BlockPos pos, WatcherSettings settings, int strands, boolean alert, net.minecraft.network.chat.Component status)
+            implements CustomPacketPayload {
+        public static final Type<OpenWatcher> TYPE = new Type<>(id("open_watcher"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenWatcher> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, OpenWatcher::pos, WatcherSettings.CODEC, OpenWatcher::settings, ByteBufCodecs.VAR_INT, OpenWatcher::strands,
+                ByteBufCodecs.BOOL, OpenWatcher::alert, net.minecraft.network.chat.ComponentSerialization.STREAM_CODEC, OpenWatcher::status,
+                OpenWatcher::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record SaveWatcher(BlockPos pos, WatcherSettings settings) implements CustomPacketPayload {
+        public static final Type<SaveWatcher> TYPE = new Type<>(id("save_watcher"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SaveWatcher> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, SaveWatcher::pos, WatcherSettings.CODEC, SaveWatcher::settings, SaveWatcher::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private static void handleSaveWatcher(SaveWatcher msg, IPayloadContext ctx) {
+        if (ctx.player() instanceof ServerPlayer player && player.level().isLoaded(msg.pos()) && player.mayBuild()
+                && player.distanceToSqr(msg.pos().getCenter()) <= 64
+                && player.level().getBlockEntity(msg.pos()) instanceof WatcherBlockEntity watcher) {
+            watcher.apply(msg.settings());
         }
     }
 

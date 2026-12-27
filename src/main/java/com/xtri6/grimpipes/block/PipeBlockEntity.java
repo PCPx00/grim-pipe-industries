@@ -308,6 +308,52 @@ public class PipeBlockEntity extends BlockEntity {
         return cards;
     }
 
+    // ---- Blueprints: everything about this pipe except cards, links and facades ----
+
+    public CompoundTag copyLayout() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Types", typeMask);
+        tag.putByteArray("Modes", modes.clone());
+        if (paint != 0) {
+            tag.putByte("Paint", (byte) paint);
+        }
+        CompoundTag saved = new CompoundTag();
+        for (int i = 0; i < SLOTS; i++) {
+            if (ends[i] != null && level != null && has(PipeType.byIndex(i / 6))) {
+                CompoundTag end = ends[i].saveSettings(level.registryAccess());
+                if (!ends[i].isDefaultSettings()) {
+                    saved.put(String.valueOf(i), end);
+                }
+            }
+        }
+        if (!saved.isEmpty()) {
+            tag.put("Ends", saved);
+        }
+        return tag;
+    }
+
+    /** Turns a freshly placed, empty pipe into a copy of another, rotated around the vertical axis. */
+    public void pasteLayout(CompoundTag tag, net.minecraft.world.level.block.Rotation rotation) {
+        if (level == null || typeMask != 0) {
+            return;
+        }
+        byte[] from = tag.getByteArray("Modes");
+        CompoundTag saved = tag.getCompound("Ends");
+        for (int t = 0; t < PipeType.COUNT; t++) {
+            for (Direction d : Direction.values()) {
+                int i = slot(t, d);
+                Direction turned = rotation.rotate(d);
+                modes[slot(t, turned)] = i < from.length ? (byte) ConnectionMode.byIndex(from[i]).ordinal() : (byte) ConnectionMode.OUTPUT.ordinal();
+                if (saved.contains(String.valueOf(i))) {
+                    endConfig(t, turned).loadSettings(saved.getCompound(String.valueOf(i)), level.registryAccess());
+                }
+            }
+        }
+        paint = tag.getByte("Paint") & 31;
+        typeMask = tag.getInt("Types") & 31;
+        onEdited();
+    }
+
     /** Turns one strand into another type, keeping its sides, cards and settings. False if that can't be done here. */
     public boolean swapType(PipeType from, PipeType to) {
         if (from == to || !has(from) || has(to) || level == null) {

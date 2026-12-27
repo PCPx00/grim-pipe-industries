@@ -30,6 +30,9 @@ public final class TestCaps {
     }
 
     private static void caps(RegisterCapabilitiesEvent event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
+            TestChemicals.register(event);
+        }
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->
                 ENERGY.computeIfAbsent(pos.immutable(), p -> new EnergyStorage(1_000_000, 1_000_000, 1_000_000, 100_000)), Blocks.COPPER_BLOCK);
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->

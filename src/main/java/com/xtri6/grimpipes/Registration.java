@@ -5,6 +5,9 @@ import java.util.Map;
 
 import com.xtri6.grimpipes.block.PipeBlock;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
+import com.xtri6.grimpipes.block.WatcherBlock;
+import com.xtri6.grimpipes.block.WatcherBlockEntity;
+import com.xtri6.grimpipes.item.BlueprintItem;
 import com.xtri6.grimpipes.item.FieldGuideItem;
 import com.xtri6.grimpipes.item.ImprintItem;
 import com.xtri6.grimpipes.item.PipeItem;
@@ -70,6 +73,15 @@ public final class Registration {
                     .isSuffocating((s, l, p) -> false)
                     .isViewBlocking((s, l, p) -> false)));
 
+    public static final DeferredBlock<WatcherBlock> WATCHER = BLOCKS.register("reaper_watcher",
+            () -> new WatcherBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5f, 6.0f)
+                    .sound(SoundType.COPPER).lightLevel(s -> s.getValue(WatcherBlock.LIT) ? 9 : 0)
+                    .isRedstoneConductor((s, l, p) -> false)));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WatcherBlockEntity>> WATCHER_ENTITY = BLOCK_ENTITIES.register("reaper_watcher",
+            () -> BlockEntityType.Builder.of(WatcherBlockEntity::new, WATCHER.get()).build(null));
+
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipeBlockEntity>> PIPE_ENTITY = BLOCK_ENTITIES.register("reaper_pipe",
             () -> BlockEntityType.Builder.of(PipeBlockEntity::new, PIPE.get()).build(null));
@@ -110,6 +122,15 @@ public final class Registration {
                     .networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC));
     public static final DeferredItem<SpoolItem> SPOOL = ITEMS.register("reaper_spool", () -> new SpoolItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WATCHER_ITEM = ITEMS.registerSimpleBlockItem(WATCHER);
+
+    /** Pipes held by a Reaper Blueprint, and how far it is turned. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.nbt.CompoundTag>> BLUEPRINT_DATA =
+            COMPONENTS.registerComponentType("blueprint", b -> b.persistent(net.minecraft.nbt.CompoundTag.CODEC)
+                    .networkSynchronized(ByteBufCodecs.TRUSTED_COMPOUND_TAG));
+    public static final DeferredItem<BlueprintItem> BLUEPRINT = ITEMS.register("reaper_blueprint",
+            () -> new BlueprintItem(new Item.Properties().stacksTo(1)));
+
     public static final DeferredHolder<net.minecraft.advancements.CriterionTrigger<?>, Deeds> DEEDS = TRIGGERS.register("deed", Deeds::new);
     public static final DeferredItem<FieldGuideItem> FIELD_GUIDE = ITEMS.register("field_guide", () -> new FieldGuideItem(new Item.Properties().stacksTo(1)));
 
@@ -122,6 +143,8 @@ public final class Registration {
                 }
                 output.accept(WRENCH.get());
                 output.accept(SPOOL.get());
+                output.accept(BLUEPRINT.get());
+                output.accept(WATCHER_ITEM.get());
                 output.accept(TAG_FILTER.get());
                 output.accept(IMPRINT.get());
                 output.accept(SOUL_LINK.get());

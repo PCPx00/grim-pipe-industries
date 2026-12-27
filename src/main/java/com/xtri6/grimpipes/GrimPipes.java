@@ -130,5 +130,6 @@ public final class GrimPipes {
 
     private static void onServerStopped(ServerStoppedEvent event) {
         NetworkManager.clearAll();
+        com.xtri6.grimpipes.item.PipePlacer.clear();
     }
 }

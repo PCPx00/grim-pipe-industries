@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "grimpipes:block/reaper_watcher"
+    },
+    "lit=true": {
+      "model": "grimpipes:block/reaper_watcher_on"
+    }
+  }
+}

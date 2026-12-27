@@ -81,6 +81,10 @@ public final class ShowcaseHook {
 
     private static void buildScript() {
         SCRIPT.add(new Step(null, 30, ShowcaseHook::build, () -> Minecraft.getInstance().options.hideGui = true));
+        if (Boolean.getBoolean("grimpipes.shots.features")) {
+            features();
+            return;
+        }
         // Let shaders compile and chunks settle.
         cam(-1.5, -55.6, 2.5, 11, -59.5, 10, null, 80, 12_350);
 
@@ -147,6 +151,245 @@ public final class ShowcaseHook {
             GrimPipes.LOGGER.info("[shots] done");
             Minecraft.getInstance().stop();
         }));
+    }
+
+    // ---- The 1.7.0 features, filmed the way a player uses them ----
+
+    private static int shot;
+
+    private static ServerPlayer player(MinecraftServer server) {
+        return server.getPlayerList().getPlayers().get(0);
+    }
+
+    private static final double[] EYE = new double[3];
+
+    /** One frame: look from the current eye point at a spot, after doing something there. */
+    private static void film(String name, int frames, double tx, double ty, double tz, Consumer<MinecraftServer> action) {
+        double ex = EYE[0], ey = EYE[1], ez = EYE[2];
+        String file = name == null ? null : String.format("%s_%02d", name, shot++);
+        SCRIPT.add(new Step(file, frames, server -> {
+            server.overworld().setDayTime(3_000);
+            look(server, ex, ey, ez, tx, ty, tz);
+            action.accept(server);
+        }, () -> { }));
+    }
+
+    /** Uses the held item on a floor tile through the game's own click handling. */
+    private static void click(MinecraftServer server, int x, int z, boolean sneak) {
+        ServerPlayer p = player(server);
+        p.setShiftKeyDown(sneak);
+        var hit = new net.minecraft.world.phys.BlockHitResult(new Vec3(x + 0.5, Y, z + 0.5), Direction.UP, new BlockPos(x, Y - 1, z), false);
+        var result = p.gameMode.useItemOn(p, p.serverLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        p.setShiftKeyDown(false);
+        GrimPipes.LOGGER.info("[shots] click {} {} -> {}", x, z, result);
+    }
+
+    private static void clickBlock(MinecraftServer server, BlockPos pos) {
+        ServerPlayer p = player(server);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        GrimPipes.LOGGER.info("[shots] click {} -> {}", pos,
+                p.gameMode.useItemOn(p, p.serverLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+    }
+
+    private static void hold(MinecraftServer server, ItemStack stack) {
+        player(server).getInventory().setItem(player(server).getInventory().selected, stack);
+    }
+
+    private static void clearStage(MinecraftServer server) {
+        fill(server.overworld(), -5, Y, -8, 27, Y + 2, -2, Blocks.AIR.defaultBlockState());
+        List<net.minecraft.world.entity.Entity> drops = new ArrayList<>();
+        server.overworld().getAllEntities().forEach(e -> {
+            if (e != null && !(e instanceof net.minecraft.world.entity.player.Player)) {
+                drops.add(e);
+            }
+        });
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static void put(ServerLevel level, int x, int z, net.minecraft.world.item.Item item, int count) {
+        var h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(x, Y, z), null);
+        for (int left = count, s = 0; h != null && left > 0 && s < h.getSlots(); s++) {
+            int n = Math.min(64, left);
+            left -= n - h.insertItem(s, new ItemStack(item, n), false).getCount();
+        }
+    }
+
+    /** One chest that sorts into three: the setup the blueprint copies. */
+    private static void sorter(ServerLevel level, int x) {
+        set(level, x, -6, Blocks.BARREL);
+        for (int i = 1; i <= 5; i++) {
+            pipe(level, x + i, -6, PipeType.ITEM);
+        }
+        PipeBlockEntity in = pipe(level, x + 1, -6);
+        in.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(in, PipeType.ITEM, Direction.WEST, PipeTier.SOULFORGED);
+        net.minecraft.world.item.Item[] sort = {Items.DIAMOND, Items.GOLD_INGOT, Items.COAL};
+        for (int i = 0; i < 3; i++) {
+            set(level, x + 1 + i * 2, -4, Blocks.BARREL);
+            EndConfig cfg = pipe(level, x + 1 + i * 2, -5, PipeType.ITEM).endConfig(PipeType.ITEM.ordinal(), Direction.SOUTH);
+            cfg.setMode(FilterMode.WHITELIST);
+            cfg.filter.setStackInSlot(0, new ItemStack(sort[i]));
+        }
+    }
+
+    private static void eye(double x, double y, double z) {
+        EYE[0] = x;
+        EYE[1] = y;
+        EYE[2] = z;
+    }
+
+    private static void features() {
+        eye(9, -56.9, -9.6);
+        film(null, 150, 9, -60, -5, server -> {
+            ServerPlayer p = player(server);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE).setBaseValue(24);
+            p.getInventory().clearContent();
+            p.getInventory().selected = 0;
+            p.getInventory().setItem(1, new ItemStack(Registration.pipeItem(PipeType.ITEM), 64));
+            BlockState tiles = Blocks.DEEPSLATE_TILES.defaultBlockState();
+            fill(server.overworld(), -14, Y - 1, -24, 34, Y - 1, -9, tiles);
+            fill(server.overworld(), 29, Y - 1, -8, 34, Y - 1, 18, tiles);
+            fill(server.overworld(), -14, Y - 1, -8, -7, Y - 1, 18, tiles);
+            clearStage(server);
+            set(server.overworld(), 3, -5, Blocks.BARREL);
+            set(server.overworld(), 15, -5, Blocks.BARREL);
+            hold(server, new ItemStack(Registration.SPOOL.get()));
+        });
+        SCRIPT.add(new Step(null, 5, server -> { }, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.hideGui = false;
+            mc.getToasts().clear();
+            mc.gui.getChat().clearMessages(true);
+            org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
+        }));
+        // Spool: click, stretch the preview, click, undo.
+        shot = 0;
+        film("feat_spool", 12, 4.5, -60, -4.5, server -> { });
+        film("feat_spool", 12, 4.5, -60, -4.5, server -> click(server, 4, -5, false));
+        for (int x = 6; x <= 14; x++) {
+            film("feat_spool", 8, x + 0.5, -60, -4.5, server -> { });
+        }
+        film("feat_spool", 20, 14.5, -60, -4.5, server -> click(server, 14, -5, false));
+        film("feat_spool", 12, 9.5, -59.5, -4.5, server -> { });
+        film("feat_spool", 20, 9.5, -59.5, -4.5, server -> click(server, 9, -5, true));
+
+        // Blueprint: two corners, preview, build, and fill the copy's ends.
+        shot = 0;
+        film(null, 30, 9, -60, -5, server -> {
+            clearStage(server);
+            sorter(server.overworld(), 13);
+            hold(server, new ItemStack(Registration.BLUEPRINT.get()));
+        });
+        film("feat_blueprint", 12, 16.0, -60, -5, server -> { });
+        film("feat_blueprint", 12, 14.5, -59.5, -5.5, server -> clickBlock(server, new BlockPos(14, Y, -6)));
+        film("feat_blueprint", 12, 16.5, -59.5, -5.0, server -> { });
+        film("feat_blueprint", 12, 18.5, -59.5, -4.5, server -> { });
+        film("feat_blueprint", 20, 18.5, -59.5, -4.5, server -> clickBlock(server, new BlockPos(18, Y, -5)));
+        for (int x = 9; x >= 2; x--) {
+            film("feat_blueprint", 8, x + 0.5, -60, -5.5, server -> { });
+        }
+        film("feat_blueprint", 20, 2.5, -60, -5.5, server -> click(server, 2, -6, false));
+        film("feat_blueprint", 14, 5.0, -60, -5.0, server -> {
+            hold(server, ItemStack.EMPTY);
+            set(server.overworld(), 1, -6, Blocks.BARREL);
+            for (int i = 0; i < 3; i++) {
+                set(server.overworld(), 2 + i * 2, -4, Blocks.BARREL);
+            }
+        });
+
+        // Watcher: a line that runs out of coal, a lamp on its redstone signal.
+        shot = 0;
+        eye(8.5, -57.4, -8.6);
+        BlockPos eyeBlock = new BlockPos(8, Y + 1, -5);
+        film(null, 30, 8.5, -59.4, -5, server -> {
+            clearStage(server);
+            ServerLevel level = server.overworld();
+            set(level, 5, -5, Blocks.BARREL);
+            set(level, 12, -5, Blocks.BARREL);
+            for (int x = 6; x <= 11; x++) {
+                pipe(level, x, -5, PipeType.ITEM);
+            }
+            level.setBlockAndUpdate(eyeBlock, Registration.WATCHER.get().defaultBlockState());
+            level.setBlockAndUpdate(eyeBlock.east(), Blocks.REDSTONE_LAMP.defaultBlockState());
+            put(level, 5, -5, Items.COAL, 640);
+            var w = (com.xtri6.grimpipes.block.WatcherBlockEntity) level.getBlockEntity(eyeBlock);
+            w.setOwner(player(server).getUUID());
+            w.apply(new com.xtri6.grimpipes.block.WatcherSettings("Main Coal Line", -1, true, 256, new ItemStack(Items.COAL), true));
+            hold(server, ItemStack.EMPTY);
+        });
+        film(null, 40, 8.5, -59.4, -5, server -> check(server, eyeBlock));
+        film("feat_watcher", 10, 8.5, -59.4, -5, server -> { });
+        film("feat_watcher", 20, 8.5, -59.4, -5, server -> {
+            var h = server.overworld().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, new BlockPos(5, Y, -5), null);
+            for (int i = 0; i < 8; i++) {
+                h.extractItem(i, 64, false);
+            }
+            check(server, eyeBlock);
+        });
+        film("feat_watcher", 25, 8.5, -59.4, -5, server ->
+                ((com.xtri6.grimpipes.block.WatcherBlockEntity) server.overworld().getBlockEntity(eyeBlock)).open(player(server)));
+        SCRIPT.add(new Step(null, 5, server -> { }, () -> Minecraft.getInstance().setScreen(null)));
+        film("feat_watcher", 20, 8.5, -59.4, -5, server -> {
+            put(server.overworld(), 5, -5, Items.COAL, 640);
+            check(server, eyeBlock);
+        });
+
+        // Stills of the screens, on a working line.
+        film(null, 30, 9, -60, -5, server -> {
+            clearStage(server);
+            sorter(server.overworld(), 6);
+            pipe(server.overworld(), 7, -6).swapCard(PipeType.ITEM.ordinal(), Direction.WEST, ItemStack.EMPTY);
+            put(server.overworld(), 6, -6, Items.DIAMOND, 640);
+            put(server.overworld(), 6, -6, Items.GOLD_INGOT, 640);
+            // Its settings in the end screen, one per kind of control.
+            PipeBlockEntity in = pipe(server.overworld(), 7, -6);
+            EndConfig cfg = in.endConfig(PipeType.ITEM.ordinal(), Direction.WEST);
+            cfg.setMode(FilterMode.WHITELIST);
+            cfg.filter.setStackInSlot(0, new ItemStack(Items.DIAMOND));
+            cfg.filter.setStackInSlot(1, new ItemStack(Items.GOLD_INGOT));
+            cfg.filter.setStackInSlot(2, new ItemStack(Items.COAL));
+            var inv = player(server).getInventory();
+            int s = 0;
+            for (PipeType t : PipeType.VALUES) {
+                inv.setItem(s++, new ItemStack(Registration.pipeItem(t), 64));
+            }
+            inv.setItem(s++, new ItemStack(Registration.WRENCH.get()));
+            inv.setItem(s++, new ItemStack(Registration.SPOOL.get()));
+            inv.setItem(s++, new ItemStack(Registration.BLUEPRINT.get()));
+            inv.setItem(s, new ItemStack(Registration.WATCHER_ITEM.get(), 4));
+        });
+        SCRIPT.add(new Step("still_network", 60, server -> { },
+                () -> {
+                    com.xtri6.grimpipes.client.ClientHooks.openLine(new BlockPos(7, Y, -6), PipeType.ITEM);
+                    org.lwjgl.glfw.GLFW.glfwSetCursorPos(Minecraft.getInstance().getWindow().getWindow(), 4, 4);
+                }));
+        SCRIPT.add(new Step(null, 5, server -> card(pipe(server.overworld(), 7, -6), PipeType.ITEM, Direction.WEST, PipeTier.SOULFORGED),
+                () -> {
+                    Minecraft.getInstance().setScreen(null);
+                    Minecraft.getInstance().gui.getChat().clearMessages(true);
+                }));
+        GuiStyle.Theme[] themes = {GuiStyle.Theme.REAPER, GuiStyle.Theme.VANILLA, GuiStyle.Theme.DARK};
+        for (GuiStyle.Theme t : themes) {
+            SCRIPT.add(new Step("still_input_" + t.name().toLowerCase(java.util.Locale.ROOT), 25, server -> com.xtri6.grimpipes.block.PipeBlock.openEnd(
+                    player(server), pipe(server.overworld(), 7, -6), PipeType.ITEM, Direction.WEST), () -> GuiStyle.apply(t)));
+        }
+        SCRIPT.add(new Step("still_output", 25, server -> com.xtri6.grimpipes.block.PipeBlock.openEnd(
+                player(server), pipe(server.overworld(), 7, -5), PipeType.ITEM, Direction.SOUTH), () -> GuiStyle.apply(GuiStyle.Theme.REAPER)));
+        SCRIPT.add(new Step(null, 3, server -> { }, () -> {
+            GrimPipes.LOGGER.info("[shots] done");
+            Minecraft.getInstance().stop();
+        }));
+    }
+
+    /** Skips the wait between the Watcher's own checks. */
+    private static void check(MinecraftServer server, BlockPos pos) {
+        var w = (com.xtri6.grimpipes.block.WatcherBlockEntity) server.overworld().getBlockEntity(pos);
+        for (int i = 0; i < 3; i++) {
+            w.check(true);
+        }
     }
 
     private static Step build(int frame, Consumer<ServerLevel> action) {

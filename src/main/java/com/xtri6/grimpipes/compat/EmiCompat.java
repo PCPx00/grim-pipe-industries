@@ -48,6 +48,8 @@ public class EmiCompat implements EmiPlugin {
         info(registry, "upgrade", cards, "jei.grimpipes.upgrade");
         info(registry, "wrench", Registration.WRENCH.get());
         info(registry, "spool", Registration.SPOOL.get());
+        info(registry, "blueprint", Registration.BLUEPRINT.get());
+        info(registry, "watcher", Registration.WATCHER.get());
         info(registry, "tag_filter", Registration.TAG_FILTER.get());
         info(registry, "imprint", Registration.IMPRINT.get());
         info(registry, "soul_link", Registration.SOUL_LINK.get());
@@ -100,7 +102,7 @@ public class EmiCompat implements EmiPlugin {
             if (!item.isEmpty()) {
                 return item;
             }
-            return stack.getKey() instanceof Fluid fluid ? FilterDrop.fluid(fluid) : ItemStack.EMPTY;
+            return stack.getKey() instanceof Fluid fluid ? FilterDrop.fluid(fluid) : FilterDrop.chemical(stack.getKey());
         }
     }
 }

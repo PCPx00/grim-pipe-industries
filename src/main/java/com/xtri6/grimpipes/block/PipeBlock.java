@@ -285,6 +285,10 @@ public class PipeBlock extends BaseEntityBlock implements SimpleWaterloggedBlock
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
 
+        if (stack.getItem() instanceof com.xtri6.grimpipes.item.BlueprintItem) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // its own click handling picks the corners
+        }
+
         // Wireless link between two pipes.
         if (stack.getItem() instanceof SoulLinkItem) {
             if (!level.isClientSide) {

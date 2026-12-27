@@ -63,8 +63,8 @@ The wrench targets the exact band you click, so in a bundle you flip just the st
 **Empty-hand right-click an Input end** to open its screen:
 
 - **Speed card slot:** drop a card in or take it out. The screen shows the exact speed that end runs at.
-- **9-slot filter:** click with an item to add it (your item is not used up), shift-click from your inventory, or drag items and fluids in from EMI or JEI. Buckets filter fluids.
-- **Keep:** always leave this many of each item (or buckets of each fluid) in the block it pulls from.
+- **9-slot filter:** click with an item to add it (your item is not used up), shift-click from your inventory, or drag items and fluids in from EMI or JEI. Buckets filter fluids, and filled chemical tanks filter chemicals.
+- **Keep:** always leave this many of each item (or buckets of each fluid or chemical) in the block it pulls from. Click the number to type it.
 - **Saved filters:** the small button above the filter. Name a filter, load it into any end, copy it as text to share, or paste one you were sent.
 - **Redstone control:** *Always on*, *Needs signal* or *Stops with signal*. Power the pipe block to switch that end on or off.
 - **Distribution:** *Round-robin* (share evenly), *Nearest first* (fill the closest Output before the next) or *Random*.
@@ -75,31 +75,47 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 **Empty-hand right-click an Output end** to set where things go:
 
-- **Priority:** higher numbers fill first; ends with the same priority share round-robin. Shift-click the buttons for ±10.
-- **Whitelist / Blacklist filter** for items and fluids, so one line can sort diamonds into one chest and everything else into another.
+- **Priority:** higher numbers fill first; ends with the same priority share round-robin. Shift-click the buttons for ±10, or click the number to type it.
+- **Whitelist / Blacklist filter** for items, fluids and chemicals, so one line can sort diamonds into one chest and everything else into another.
 - **Stock limit:** keep at most this many of each item (or buckets of each fluid) in that block, like "keep 64 coal in the furnace". The rest flows on to the next Output.
 
 **Sneak-click a pipe with an empty hand** to see every end of that block in one screen: each strand, each side, Input or Output, and its card. Click an end there to open its settings, right-click to switch it between Input and Output.
 
 **Click a strand's name in that screen** to open the **network screen**: every end on the line, what each one moved in the last second, and why the others are stuck (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world.
 
-<p align="center"><img src="docs/gallery/08_gui.png" width="40%"></p>
+<p align="center"><img src="docs/gallery/08_gui.png" width="62%"></p>
+
+<p align="center"><img src="docs/gallery/09_network.png" width="48%"></p>
 
 <p align="center"><img src="docs/gifs/h_tools.gif" alt="Sorting and power tools" width="100%"></p>
 
 | Tool | What it does |
 | --- | --- |
 | **Exact match** (book button on every filter) | Off: a filter matches the item, ignoring enchantments, damage and contents. On: it must match exactly. |
-| **Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids too. |
-| **Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. |
+| **Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids and chemicals too. |
+| **Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. Sneak-use it to undo the last line. |
+| **Reaper Blueprint** | Click two corners to copy a pipe setup with its filters, limits, paint and ends, then click a block to build it again from your inventory. Use it in the air to turn it. |
+| **Reaper Watcher** | Place it next to a pipe. It warns you when the line is stuck or an item runs low: it glows, gives a redstone signal and sends you a message with the name you gave it. |
 | **Reaper Imprint** | Sneak-click an end to copy its settings, then click other ends to paste them: mode, filter, redstone, priority and distribution. Speed cards stay put. Handy for big sorting walls. |
+
+**Reaper Spool:** click the start, click the end, done. Sneak-use to take it back.
+
+<p align="center"><img src="docs/gifs/spool.gif" alt="Laying a line with the Reaper Spool" width="70%"></p>
+
+**Reaper Blueprint:** copy a sorting setup and build it somewhere else, filters included.
+
+<p align="center"><img src="docs/gifs/blueprint.gif" alt="Copying a setup with the Reaper Blueprint" width="70%"></p>
+
+**Reaper Watcher:** the coal runs low, so it glows, lights the lamp and sends a message.
+
+<p align="center"><img src="docs/gifs/watcher.gif" alt="The Reaper Watcher warns about low coal" width="70%"></p>
 
 <p align="center"><img src="docs/gifs/h_extras.gif" alt="Links, facades and help" width="100%"></p>
 
 - **Soul Link:** click one pipe, then another anywhere in the same dimension. Their networks become one, with no pipes in between. Both ends must be loaded (pipes never load chunks), and servers can set a maximum range. Sneak-click a linked pipe to break the link. The Soul Link isn't used up.
 - **Abyssal Soul Link:** the late-game version, which also joins pipes in different dimensions. Things move while both ends are loaded, so keep a chunk loader at the far end. Servers can turn it off.
 - **Facades:** sneak-right-click a pipe with a plain full block to hide it inside that block. It keeps working; click it with the wrench to get the block back.
-- **Reaper Field Guide:** a 17-page in-game book that teaches the whole mod.
+- **Reaper Field Guide:** a 19-page in-game book that teaches the whole mod.
 - **Advancements:** 18 of them, for doing things: sorting into ten filtered chests, linking two dimensions, building a 1,000-pipe network. The one challenge, The Endless Harvest, takes 100,000,000 items.
 - **Jade and WTHIT:** look at a pipe to see its strands, and the mode, card, filter, redstone and priority of the end you're looking at. Jade names each pipe by its type.
 - **EMI and JEI:** every item has an info page, and you can drag items and fluids into filters.

@@ -36,20 +36,25 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     private com.xtri6.grimpipes.pipe.Distribution shownDistribution;
     private IconButton matchButton;
     private Boolean shownMatch;
+    private boolean hasBack;
+    /** Open while the player types a number over one of the readouts. */
+    private net.minecraft.client.gui.components.EditBox numberBox;
+    private int numberKind;
 
     public EndScreen(EndMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         this.imageWidth = EndMenu.WIDTH;
         this.imageHeight = EndMenu.HEIGHT;
         this.titleLabelX = 8;
-        this.titleLabelY = 7;
-        this.inventoryLabelX = (EndMenu.WIDTH - 162) / 2;
-        this.inventoryLabelY = EndMenu.INV_Y - 11;
+        this.titleLabelY = 6;
     }
 
     @Override
     protected void init() {
         super.init();
+        // On short windows, leave the bottom edge to the item list's search bar.
+        topPos = Math.max(0, Math.min(topPos, height - 22 - imageHeight));
+        numberBox = null;
         // Fresh buttons start without a label, so forget what the old ones showed (resizing, or back from another screen).
         shownMode = null;
         shownRedstone = null;
@@ -80,7 +85,8 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
         }
         if (com.xtri6.grimpipes.client.ClientHooks.overviewReturn != null
                 && com.xtri6.grimpipes.client.ClientHooks.overviewReturn.equals(menu.pos())) {
-            addRenderableWidget(new TextButton(leftPos + imageWidth - 34, topPos + 4, "<", b -> backToOverview(),
+            hasBack = true;
+            addRenderableWidget(new TextButton(leftPos + imageWidth - 30, topPos + 4, 12, "<", b -> backToOverview(),
                     Component.translatable("gui.grimpipes.back")));
         }
         int rowY = topPos + EndMenu.CONTROLS_Y;
@@ -126,6 +132,108 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
                 new com.xtri6.grimpipes.packet.Packets.SetFilterEntry(menu.containerId, index, entry.copyWithCount(1)));
     }
 
+    // ---- Numbers: click one to type it, scroll over it to change it ----
+
+    /** Screen area of a readout, or null if this end doesn't have it. */
+    private net.minecraft.client.renderer.Rect2i readout(int what) {
+        if (what == EndMenu.NUMBER_PRIORITY) {
+            return menu.isInput() ? null : new net.minecraft.client.renderer.Rect2i(leftPos + 27, topPos + EndMenu.CARD_Y - 1, 30, 18);
+        }
+        if (!menu.showsFilter()) {
+            return null;
+        }
+        return menu.isInput() ? new net.minecraft.client.renderer.Rect2i(leftPos + EndMenu.KEEP_X - 2, topPos + EndMenu.FILTER_Y + 18, 20, 15)
+                : new net.minecraft.client.renderer.Rect2i(leftPos + 25, topPos + EndMenu.CONTROLS_Y - 1, 44, 18);
+    }
+
+    /** Labels draw over widgets, so a readout stays blank while its number is being typed. */
+    private boolean typing(int what) {
+        return numberBox != null && numberKind == what;
+    }
+
+    private int number(int what) {
+        return what == EndMenu.NUMBER_PRIORITY ? menu.priority() : menu.stock();
+    }
+
+    private void sendNumber(int what, int value) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.xtri6.grimpipes.packet.Packets.SetNumber(menu.containerId, what, value));
+    }
+
+    private void openNumber(int what, net.minecraft.client.renderer.Rect2i area) {
+        closeNumber(true);
+        int w = Math.max(40, area.getWidth());
+        int x = Math.min(area.getX() + (area.getWidth() - w) / 2, leftPos + imageWidth - w - 4);
+        numberBox = new net.minecraft.client.gui.components.EditBox(font, x, area.getY(), w, 16, Component.translatable("gui.grimpipes.type_number"));
+        numberBox.setMaxLength(5);
+        numberBox.setFilter(s -> s.matches("-?\\d*"));
+        numberBox.setValue(String.valueOf(number(what)));
+        numberBox.moveCursorToEnd(false);
+        numberBox.setHighlightPos(0);
+        numberKind = what;
+        addRenderableWidget(numberBox);
+        setFocused(numberBox);
+    }
+
+    private void closeNumber(boolean save) {
+        if (numberBox == null) {
+            return;
+        }
+        if (save) {
+            try {
+                sendNumber(numberKind, Integer.parseInt(numberBox.getValue()));
+            } catch (NumberFormatException ignored) {
+                // empty or just a minus: leave the number as it was
+            }
+        }
+        removeWidget(numberBox);
+        numberBox = null;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (numberBox != null) {
+            if (numberBox.isMouseOver(mx, my)) {
+                return numberBox.mouseClicked(mx, my, button);
+            }
+            closeNumber(true);
+        }
+        for (int what = 0; what < 2; what++) {
+            net.minecraft.client.renderer.Rect2i area = readout(what);
+            if (button == 0 && area != null && area.contains((int) mx, (int) my)) {
+                openNumber(what, area);
+                return true;
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        for (int what = 0; what < 2; what++) {
+            net.minecraft.client.renderer.Rect2i area = readout(what);
+            if (numberBox == null && area != null && area.contains((int) mx, (int) my)) {
+                int step = !hasShiftDown() ? 1 : what == EndMenu.NUMBER_PRIORITY ? 10 : 16;
+                sendNumber(what, Math.max(what == EndMenu.NUMBER_PRIORITY ? -99 : 0, number(what) + (int) Math.signum(dy) * step));
+                return true;
+            }
+        }
+        return super.mouseScrolled(mx, my, dx, dy);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (numberBox != null) {
+            if (key == 257 || key == 335 || key == 256) { // enter saves, escape leaves it as it was
+                closeNumber(key != 256);
+            } else {
+                numberBox.keyPressed(key, scan, mods);
+            }
+            return true; // the inventory key must not close the screen while typing
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
     private void backToOverview() {
         net.minecraft.core.BlockPos pos = menu.pos();
         onClose();
@@ -134,6 +242,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
 
     @Override
     public void removed() {
+        closeNumber(true);
         super.removed();
         // The Back button only shows when this screen was opened from the overview.
         if (minecraft == null || !(minecraft.screen instanceof OverviewScreen || minecraft.screen instanceof FilterLibraryScreen)) {
@@ -207,6 +316,12 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        for (int what = 0; what < 2; what++) {
+            net.minecraft.client.renderer.Rect2i area = readout(what);
+            if (numberBox == null && area != null && area.contains(mouseX, mouseY)) {
+                graphics.renderTooltip(font, font.split(Component.translatable("gui.grimpipes.type_number"), 170), mouseX, mouseY);
+            }
+        }
         if (menu.getCarried().isEmpty() && hoveredSlot != null && !hoveredSlot.hasItem()) {
             int index = menu.slots.indexOf(hoveredSlot);
             if (menu.isInput() && index == 0) {
@@ -255,20 +370,19 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        // Line 1: pipe name (kept clear of the theme button). Line 2: which end this is.
-        int maxTitle = imageWidth - titleLabelX - 20;
-        GuiStyle.fitLeft(g, font, title, titleLabelX, titleLabelY, maxTitle, GuiStyle.TEXT_ACCENT);
+        // One line: which pipe, and which end of it.
+        int maxTitle = imageWidth - titleLabelX - (hasBack ? 38 : 20);
         Component subtitle = Component.translatable(menu.isInput() ? "gui.grimpipes.end.subtitle" : "gui.grimpipes.end.subtitle_out",
                 Component.translatable("side.grimpipes." + menu.side().getName()));
-        GuiStyle.fitLeft(g, font, subtitle, titleLabelX, titleLabelY + 11, imageWidth - 16, GuiStyle.TEXT_DIM);
-        g.fill(titleLabelX, titleLabelY + 22, imageWidth - 8, titleLabelY + 23, GuiStyle.ACCENT);
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, GuiStyle.TEXT_DIM, false);
+        GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.type." + menu.type().id()).append(" \u00b7 ").append(subtitle),
+                titleLabelX, titleLabelY, maxTitle, GuiStyle.TEXT_ACCENT);
+        g.fill(titleLabelX, titleLabelY + 11, imageWidth - 8, titleLabelY + 12, GuiStyle.ACCENT);
 
         int leftCenter = EndMenu.CARD_X + 8;
         if (!menu.isInput()) {
             GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority"), 42, EndMenu.CARD_Y - 12, 80, GuiStyle.TEXT);
             int p = menu.priority();
-            GuiStyle.centered(g, font, (p > 0 ? "+" : "") + p, 42, EndMenu.CARD_Y + 4, GuiStyle.TEXT_ACCENT);
+            if (!typing(EndMenu.NUMBER_PRIORITY)) GuiStyle.centered(g, font, (p > 0 ? "+" : "") + p, 42, EndMenu.CARD_Y + 4, GuiStyle.TEXT_ACCENT);
             GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint1"), 46, EndMenu.CARD_Y + 24, 80, GuiStyle.TEXT_DIM);
             GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.priority.hint2"), 46, EndMenu.CARD_Y + 34, 80, GuiStyle.TEXT_DIM);
             // Stock limit row (items and fluids only)
@@ -278,14 +392,14 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.stock"), 8, EndMenu.CONTROLS_Y - 10, 160, GuiStyle.TEXT);
             int stock = menu.stock();
             Component value = stock == 0 ? Component.translatable("gui.grimpipes.stock.off") : Component.literal(String.valueOf(stock));
-            GuiStyle.centered(g, font, value, 47, EndMenu.CONTROLS_Y + 4, stock == 0 ? GuiStyle.TEXT_DIM : GuiStyle.TEXT_ACCENT, false);
+            if (!typing(EndMenu.NUMBER_AMOUNT)) GuiStyle.centered(g, font, value, 47, EndMenu.CONTROLS_Y + 4, stock == 0 ? GuiStyle.TEXT_DIM : GuiStyle.TEXT_ACCENT, false);
             List<net.minecraft.util.FormattedCharSequence> hint = font.split(Component.translatable(
-                    menu.type().carries(ResourceKind.FLUID) && !menu.type().carries(ResourceKind.ITEM)
+                    !menu.type().carries(ResourceKind.ITEM)
                             ? "gui.grimpipes.stock.hint_fluid" : "gui.grimpipes.stock.hint"), 80);
             // At most two lines fit beside the buttons; longer translations are drawn smaller.
             float scale = hint.size() <= 2 ? 1f : 2f / hint.size();
             g.pose().pushPose();
-            g.pose().translate(90, EndMenu.CONTROLS_Y + 0.5f, 0);
+            g.pose().translate(90, EndMenu.CONTROLS_Y - 3.5f, 0);
             g.pose().scale(scale, scale, 1);
             int hy = 0;
             for (net.minecraft.util.FormattedCharSequence line : hint) {
@@ -312,7 +426,7 @@ public class EndScreen extends AbstractContainerScreen<EndMenu> {
             // How much always stays behind in the block this end pulls from.
             GuiStyle.fitCentered(g, font, Component.translatable("gui.grimpipes.reserve"), EndMenu.KEEP_X + 8, EndMenu.FILTER_Y - 12, 27, GuiStyle.TEXT);
             int keep = menu.stock();
-            GuiStyle.fitCentered(g, font, Component.literal(String.valueOf(keep)), EndMenu.KEEP_X + 8, EndMenu.FILTER_Y + 22, 16,
+            if (!typing(EndMenu.NUMBER_AMOUNT)) GuiStyle.fitCentered(g, font, Component.literal(String.valueOf(keep)), EndMenu.KEEP_X + 8, EndMenu.FILTER_Y + 22, 16,
                     keep == 0 ? GuiStyle.TEXT_DIM : GuiStyle.TEXT_ACCENT);
         }
         GuiStyle.fitLeft(g, font, Component.translatable("gui.grimpipes.redstone.title"), 8, EndMenu.CONTROLS_Y - 10, 78, GuiStyle.TEXT);

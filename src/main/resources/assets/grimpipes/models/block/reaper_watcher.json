@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "grimpipes:block/reaper_watcher_top",
+    "side": "grimpipes:block/reaper_watcher"
+  }
+}

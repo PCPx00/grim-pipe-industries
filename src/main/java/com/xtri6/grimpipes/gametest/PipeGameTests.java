@@ -1267,7 +1267,7 @@ public final class PipeGameTests {
         com.xtri6.grimpipes.network.Deeds.done(player, com.xtri6.grimpipes.network.Deeds.BUNDLE, 4);
         h.assertTrue(!has.test("every_flow"), "four strands were enough");
         var recipes = server.getRecipeManager();
-        for (String r : new String[]{"reaper_spool", "abyssal_soul_link"}) {
+        for (String r : new String[]{"reaper_spool", "abyssal_soul_link", "reaper_watcher", "reaper_blueprint"}) {
             h.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GrimPipes.MODID, r)).isPresent(), r + " has no recipe");
         }
         h.succeed();
@@ -1284,5 +1284,190 @@ public final class PipeGameTests {
         p.setOwner(who);
         p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
         h.succeedWhen(() -> h.assertTrue(com.xtri6.grimpipes.network.PipeStats.total(h.getLevel().getServer(), who) == 40, "not credited yet"));
+    }
+
+    // ---- 1.7.0 ----
+
+    private static TestChemicals chemicals(GameTestHelper h, int x, int y, int z) {
+        BlockPos rel = new BlockPos(x, y, z);
+        TestChemicals t = new TestChemicals();
+        TestChemicals.AT.put(h.absolutePos(rel), t);
+        h.setBlock(rel, Blocks.EMERALD_BLOCK);
+        return t;
+    }
+
+    /** Input whitelist, Output filter, stock limit and Keep all work for chemicals. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void chemicalFilters(GameTestHelper h) {
+        TestChemicals src = chemicals(h, 0, 1, 0);
+        src.setChemicalInTank(0, TestChemicals.of("oxygen", 20_000));
+        src.setChemicalInTank(1, TestChemicals.of("hydrogen", 20_000));
+        src.setChemicalInTank(2, TestChemicals.of("chlorine", 20_000));
+        TestChemicals oxygenOnly = chemicals(h, 1, 1, 1);
+        TestChemicals rest = chemicals(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.CHEMICAL);
+        int c = PipeType.CHEMICAL.ordinal();
+        p.setMode(c, Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.CHEMICAL, Direction.WEST, PipeTier.SOULFORGED);
+        EndConfig in = p.endConfig(c, Direction.WEST);
+        in.setMode(FilterMode.WHITELIST);
+        in.filter.setStackInSlot(0, tagFilter("mekanism:oxygen"));
+        in.filter.setStackInSlot(1, tagFilter("mekanism:hydro*"));
+        in.setReserve(2);
+        EndConfig out = p.endConfig(c, Direction.SOUTH);
+        out.setMode(FilterMode.WHITELIST);
+        out.filter.setStackInSlot(0, tagFilter("mekanism:oxygen"));
+        EndConfig other = p.endConfig(c, Direction.EAST);
+        other.setMode(FilterMode.BLACKLIST);
+        other.filter.setStackInSlot(0, tagFilter("mekanism:oxygen"));
+        other.setStock(5);
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(src.count("chlorine") == 20_000, "chlorine got past the whitelist");
+            h.assertTrue(src.count("oxygen") == 2_000 && oxygenOnly.count("oxygen") == 18_000, "oxygen " + src.count("oxygen") + "/" + oxygenOnly.count("oxygen"));
+            h.assertTrue(rest.count("hydrogen") == 5_000 && rest.count("oxygen") == 0, "hydrogen " + rest.count("hydrogen"));
+            h.assertTrue(oxygenOnly.count("hydrogen") == 0, "hydrogen in the oxygen store");
+            h.assertTrue(status(p, PipeType.CHEMICAL, Direction.WEST) == com.xtri6.grimpipes.network.LineReport.Status.STOCKED,
+                    "status " + status(p, PipeType.CHEMICAL, Direction.WEST));
+            h.succeed();
+        });
+    }
+
+    /** An Omni pipe filtered for items keeps moving chemicals as before, until a chemical is in the filter. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void omniItemFilterLeavesChemicalsAlone(GameTestHelper h) {
+        TestChemicals src = chemicals(h, 0, 1, 0);
+        TestChemicals dst = chemicals(h, 2, 1, 0);
+        src.setChemicalInTank(0, TestChemicals.of("oxygen", 4_000));
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.OMNI);
+        p.setMode(PipeType.OMNI.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.OMNI, Direction.WEST, PipeTier.SOULFORGED);
+        filter(p, PipeType.OMNI, Direction.WEST, FilterMode.WHITELIST, Items.DIAMOND);
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(dst.count("oxygen") == 4_000, "an item filter stopped chemicals");
+            p.endConfig(PipeType.OMNI.ordinal(), Direction.WEST).filter.setStackInSlot(1, tagFilter("mekanism:hydrogen"));
+            src.setChemicalInTank(0, TestChemicals.of("oxygen", 4_000));
+        });
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(src.count("oxygen") == 4_000, "a chemical filter was ignored on the omni pipe");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void typedNumbersStayInRange(GameTestHelper h) {
+        chest(h, 0, 1, 0);
+        chest(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        int t = PipeType.ITEM.ordinal();
+        p.setMode(t, Direction.WEST, ConnectionMode.INPUT);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var in = new com.xtri6.grimpipes.menu.EndMenu(1, player.getInventory(), p, PipeType.ITEM, Direction.WEST);
+        var out = new com.xtri6.grimpipes.menu.EndMenu(2, player.getInventory(), p, PipeType.ITEM, Direction.EAST);
+        in.setNumber(1, 1234);
+        in.setNumber(0, 50);
+        out.setNumber(1, 99_999);
+        out.setNumber(0, -500);
+        h.assertTrue(p.endConfig(t, Direction.WEST).reserve() == 1234 && p.endConfig(t, Direction.WEST).priority() == 0, "input numbers");
+        h.assertTrue(p.endConfig(t, Direction.EAST).stock() == EndConfig.MAX_STOCK && p.endConfig(t, Direction.EAST).priority() == EndConfig.MIN_PRIORITY, "output numbers");
+        out.setNumber(1, -5);
+        h.assertTrue(p.endConfig(t, Direction.EAST).stock() == 0, "negative stock");
+        h.succeed();
+    }
+
+    /** Undo gives back exactly what was laid, keeps strands that were there before, and only works once. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void spoolUndo(GameTestHelper h) {
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.ITEM), 20));
+        PipeBlockEntity old = pipe(h, 2, 1, 0, PipeType.ENERGY);
+        var path = com.xtri6.grimpipes.item.SpoolItem.path(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(4, 1, 0)));
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.lay(h.getLevel(), player, path, PipeType.ITEM) == 5, "not laid");
+        chest(h, 0, 1, 1);
+        PipeBlockEntity first = h.getBlockEntity(new BlockPos(0, 1, 0));
+        first.setMode(PipeType.ITEM.ordinal(), Direction.SOUTH, ConnectionMode.INPUT);
+        card(first, PipeType.ITEM, Direction.SOUTH, PipeTier.RESTLESS);
+        h.assertTrue(com.xtri6.grimpipes.item.PipePlacer.undo(player) == 5, "undo count");
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.ITEM) == 20, "pipes not returned");
+        h.assertTrue(player.getInventory().countItem(Registration.UPGRADES.get(PipeTier.RESTLESS).get()) == 1, "card lost");
+        h.assertTrue(h.getLevel().getBlockState(path.get(0)).isAir() && old.has(PipeType.ENERGY) && !old.has(PipeType.ITEM), "wrong pipes removed");
+        h.assertTrue(com.xtri6.grimpipes.item.PipePlacer.undo(player) == 0, "undone twice");
+        h.succeed();
+    }
+
+    /** Copies a working two-pipe setup, turns it, and the copy works on its own. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void blueprintCopiesSettings(GameTestHelper h) {
+        chest(h, 0, 1, 0);
+        chest(h, 3, 1, 0);
+        PipeBlockEntity a = pipe(h, 1, 1, 0, PipeType.ITEM, PipeType.FLUID);
+        PipeBlockEntity b = pipe(h, 2, 1, 0, PipeType.ITEM);
+        int t = PipeType.ITEM.ordinal();
+        a.setMode(t, Direction.WEST, ConnectionMode.INPUT);
+        card(a, PipeType.ITEM, Direction.WEST, PipeTier.RESTLESS);
+        filter(a, PipeType.ITEM, Direction.WEST, FilterMode.WHITELIST, Items.APPLE);
+        a.setPaint(4);
+        b.setPaint(4);
+        b.endConfig(t, Direction.EAST).setPriority(7);
+        var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        ItemStack print = new ItemStack(Registration.BLUEPRINT.get());
+        h.assertTrue(com.xtri6.grimpipes.item.BlueprintItem.copy(print, h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(3, 2, 0)), player) == 2, "copy");
+        // A quarter turn: west becomes north, so the copy runs along z.
+        var data = print.get(Registration.BLUEPRINT_DATA.get()).copy();
+        data.putInt("Turn", 1);
+        print.set(Registration.BLUEPRINT_DATA.get(), data);
+        BlockPos at = h.absolutePos(new BlockPos(5, 1, 3));
+        h.assertTrue(com.xtri6.grimpipes.item.BlueprintItem.paste(print, h.getLevel(), at, player) == 0, "built without pipes");
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.ITEM), 3));
+        player.getInventory().add(new ItemStack(Registration.pipeItem(PipeType.FLUID), 1));
+        Container from = chest(h, 5, 1, 2);
+        Container to = chest(h, 5, 1, 5);
+        from.setItem(0, new ItemStack(Items.APPLE, 12));
+        from.setItem(1, new ItemStack(Items.DIRT, 12));
+        h.assertTrue(com.xtri6.grimpipes.item.BlueprintItem.paste(print, h.getLevel(), at, player) == 2, "paste");
+        h.assertTrue(com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.ITEM) == 1 && com.xtri6.grimpipes.item.SpoolItem.carried(player, PipeType.FLUID) == 0, "cost");
+        PipeBlockEntity a2 = (PipeBlockEntity) h.getLevel().getBlockEntity(at);
+        PipeBlockEntity b2 = (PipeBlockEntity) h.getLevel().getBlockEntity(at.south());
+        h.assertTrue(a2.mode(t, Direction.NORTH) == ConnectionMode.INPUT && a2.mode(t, Direction.WEST) == ConnectionMode.OUTPUT, "sides not turned");
+        h.assertTrue(a2.paint() == 4 && a2.has(PipeType.FLUID) && a2.endTier(t, Direction.NORTH) == PipeTier.HOLLOW, "paint, strands or a copied card");
+        h.assertTrue(b2.endConfig(t, Direction.SOUTH).priority() == 7, "priority");
+        h.succeedWhen(() -> h.assertTrue(count(to, Items.APPLE) == 12 && count(from, Items.DIRT) == 12, "the copy doesn't work"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void watcherWarnsAndClears(GameTestHelper h) {
+        Container a = chest(h, 0, 1, 0);
+        Container b = chest(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        h.setBlock(1, 2, 0, Registration.WATCHER.get());
+        h.setBlock(2, 2, 0, Blocks.REDSTONE_LAMP);
+        com.xtri6.grimpipes.block.WatcherBlockEntity w = h.getBlockEntity(new BlockPos(1, 2, 0));
+        for (int i = 0; i < b.getContainerSize(); i++) {
+            b.setItem(i, new ItemStack(Items.DIRT, 64));
+        }
+        a.setItem(0, new ItemStack(Items.STICK, 32));
+        h.runAfterDelay(140, () -> {
+            h.assertTrue(w.alert(), "stuck line not noticed");
+            h.assertBlockProperty(new BlockPos(2, 2, 0), net.minecraft.world.level.block.RedstoneLampBlock.LIT, true);
+            b.clearContent();
+        });
+        h.runAfterDelay(300, () -> {
+            h.assertTrue(!w.alert() && count(b, Items.STICK) == 32, "alarm not cleared");
+            w.apply(new com.xtri6.grimpipes.block.WatcherSettings("coal", 99, true, 20, new ItemStack(Items.COAL, 5), true));
+            h.assertTrue(w.settings().strand() == -1 && w.settings().item().getCount() == 1, "bad settings accepted");
+        });
+        h.runAfterDelay(400, () -> {
+            h.assertTrue(w.alert(), "low stock not noticed");
+            a.setItem(3, new ItemStack(Items.COAL, 10));
+            b.setItem(3, new ItemStack(Items.COAL, 10));
+        });
+        h.runAfterDelay(560, () -> {
+            h.assertTrue(!w.alert(), "low stock not cleared");
+            var tag = w.saveWithoutMetadata(h.getLevel().registryAccess());
+            var copy = new com.xtri6.grimpipes.block.WatcherBlockEntity(w.getBlockPos(), w.getBlockState());
+            copy.loadWithComponents(tag, h.getLevel().registryAccess());
+            h.assertTrue(copy.settings().name().equals("coal") && copy.settings().low() && copy.settings().item().is(Items.COAL), "settings not saved");
+            h.succeed();
+        });
     }
 }

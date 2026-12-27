@@ -32,31 +32,40 @@
 <p><strong>Empty-hand right-click an Input end</strong> to open its screen:</p>
 <ul>
 <li><strong>Speed card slot:</strong> drop a card in or take it out, and see the exact speed that end runs at.</li>
-<li><strong>9-slot filter:</strong> click with an item to add it (your item isn't used up), or drag items and fluids in from <strong>EMI</strong> or <strong>JEI</strong>. Buckets filter fluids.</li>
-<li><strong>Keep:</strong> always leave this many of each item (or buckets of each fluid) in the block it pulls from.</li>
+<li><strong>9-slot filter:</strong> click with an item to add it (your item isn't used up), or drag items and fluids in from <strong>EMI</strong> or <strong>JEI</strong>. Buckets filter fluids, and filled chemical tanks filter chemicals.</li>
+<li><strong>Keep:</strong> always leave this many of each item (or buckets of each fluid or chemical) in the block it pulls from. Click the number to type it.</li>
 <li><strong>Saved filters:</strong> name a filter, load it into any end, copy it as text to share, or paste one you were sent.</li>
 <li><strong>Whitelist</strong>, <strong>Blacklist</strong> or <strong>Void</strong> (pull everything and delete what's in the filter).</li>
 <li><strong>Redstone control:</strong> <em>Always on</em>, <em>Needs signal</em> or <em>Stops with signal</em>.</li>
 <li><strong>Distribution:</strong> <em>Round-robin</em>, <em>Nearest first</em> or <em>Random</em>.</li>
 <li><strong>Three styles:</strong> <em>Reaper</em>, <em>Vanilla</em> and <em>Dark</em>, switched from the corner button, the same as Grim Soul Industries.</li>
 </ul>
-<p><strong>Empty-hand right-click an Output end</strong> to set a <strong>priority</strong> (higher fills first, equal priorities share round-robin) a <strong>Whitelist / Blacklist</strong> filter, and a <strong>stock limit</strong> (keep at most this many of each item in that block), so one line can sort items and fluids into the right chests and keep machines topped up without flooding them.</p>
+<p><strong>Empty-hand right-click an Output end</strong> to set a <strong>priority</strong> (higher fills first, equal priorities share round-robin), a <strong>Whitelist / Blacklist</strong> filter, and a <strong>stock limit</strong> (keep at most this many of each item in that block), so one line can sort items, fluids and chemicals into the right chests and keep machines topped up without flooding them.</p>
 <p><strong>Sneak-click a pipe with an empty hand</strong> to see every end of that block in one screen. Click an end there to open it, right-click to switch Input / Output.</p>
 <p><strong>Click a strand's name in that screen</strong> to open the <strong>network screen</strong>: every end on the line, what each one moved in the last second, and <strong>why the others are stuck</strong> (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world.</p>
-<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/08_gui.png" alt="Input end screen" width="420"></p>
+<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/08_gui.png" alt="Input and Output end screens" width="640"></p>
+<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gallery/09_network.png" alt="Network screen" width="500"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_tools.gif" alt="Sorting and power tools" width="900"></p>
 <ul>
 <li><strong>Exact match</strong> (book button on every filter): off ignores enchantments, damage and contents; on must match exactly.</li>
-<li><strong>Reaper Tag Filter:</strong> put it in a filter slot and type rules: <code>#c:ingots</code>, <code>#c:ores/*</code>, <code>@mekanism</code>, <code>*_log</code>. It shows what it matches as you type, and works for fluids too.</li>
-<li><strong>Reaper Spool:</strong> click where a line starts, then where it ends, and it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay.</li>
+<li><strong>Reaper Tag Filter:</strong> put it in a filter slot and type rules: <code>#c:ingots</code>, <code>#c:ores/*</code>, <code>@mekanism</code>, <code>*_log</code>. It shows what it matches as you type, and works for fluids and chemicals too.</li>
+<li><strong>Reaper Spool:</strong> click where a line starts, then where it ends, and it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. Sneak-use it to undo the last line.</li>
+<li><strong>Reaper Blueprint:</strong> click two corners to copy a pipe setup with its filters, limits, paint and ends, then click a block to build it again from your inventory. Use it in the air to turn it.</li>
+<li><strong>Reaper Watcher:</strong> place it next to a pipe. It warns you when the line is stuck or an item runs low: it glows, gives a redstone signal and sends you a message.</li>
 <li><strong>Reaper Imprint:</strong> sneak-click an end to copy its settings, then click other ends to paste them. Handy for big sorting walls.</li>
 </ul>
+<p style="text-align: center;"><strong>Reaper Spool:</strong> click the start, click the end, done.</p>
+<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/spool.gif" alt="Laying a line with the Reaper Spool" width="640"></p>
+<p style="text-align: center;"><strong>Reaper Blueprint:</strong> copy a sorting setup and build it somewhere else, filters included.</p>
+<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/blueprint.gif" alt="Copying a setup with the Reaper Blueprint" width="640"></p>
+<p style="text-align: center;"><strong>Reaper Watcher:</strong> the coal runs low, so it glows, lights the lamp and sends a message.</p>
+<p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/watcher.gif" alt="The Reaper Watcher warns about low coal" width="640"></p>
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/PCPx00/grim-pipe-industries/main/docs/gifs/h_extras.gif" alt="Links, facades and help" width="900"></p>
 <ul>
 <li><strong>Soul Link:</strong> click one pipe, then another anywhere in the same dimension, and their networks become one with no pipes in between. Both ends must be loaded. Reusable.</li>
 <li><strong>Abyssal Soul Link:</strong> the late-game version, which also joins pipes in <strong>different dimensions</strong>. Things move while both ends are loaded, so keep a chunk loader at the far end.</li>
 <li><strong>Facades:</strong> sneak-right-click a pipe with a full block to hide it inside. It keeps working; the wrench takes the block back.</li>
-<li><strong>Reaper Field Guide:</strong> a 17-page in-game book that teaches the whole mod.</li>
+<li><strong>Reaper Field Guide:</strong> a 19-page in-game book that teaches the whole mod.</li>
 <li><strong>Advancements:</strong> 18 of them, for doing things: sorting into ten filtered chests, linking two dimensions, building a 1,000-pipe network. The one challenge, <strong>The Endless Harvest</strong>, takes 100,000,000 items.</li>
 <li><strong>Jade</strong> and <strong>WTHIT</strong> tooltips show each pipe's real name (Item Pipe, Fluid Pipe and so on), its strands, paint and Soul Link, and the settings of the end you're looking at. <strong>EMI</strong> and <strong>JEI</strong> info pages cover every item.</li>
 <li>On servers, the screens show the <strong>server's</strong> speeds.</li>

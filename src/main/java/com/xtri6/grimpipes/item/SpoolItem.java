@@ -31,11 +31,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * Reaper Spool: click where a line starts, then where it ends, and it lays the pipes in between, taking them from
@@ -69,7 +64,7 @@ public class SpoolItem extends Item {
         return player.getInventory().countItem(Registration.pipeItem(type));
     }
 
-    private static void take(Player player, PipeType type, int count) {
+    static void take(Player player, PipeType type, int count) {
         if (count > 0 && !player.getAbilities().instabuild) {
             Item item = Registration.pipeItem(type);
             player.getInventory().clearOrCountMatchingItems(s -> s.is(item), count, player.inventoryMenu.getCraftSlots());
@@ -157,6 +152,10 @@ public class SpoolItem extends Item {
     }
 
     private static void click(ItemStack stack, Level level, BlockPos pos, Player player) {
+        if (player.isShiftKeyDown()) {
+            clearOrUndo(stack, player);
+            return;
+        }
         PipeType type = loaded(player);
         if (type == null) {
             tell(player, ChatFormatting.RED, "no_pipes");
@@ -194,29 +193,20 @@ public class SpoolItem extends Item {
             return -1;
         }
         int placed = 0;
+        PipePlacer.Job job = new PipePlacer.Job(level, player);
         for (BlockPos p : path) {
-            if (level.getBlockEntity(p) instanceof PipeBlockEntity be) {
-                if (be.addType(type)) {
-                    placed++;
-                }
-                continue;
-            }
-            // The same checks a hand-placed block goes through, so claims and protected areas still apply.
-            BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, p);
-            boolean water = level.getFluidState(p).getType() == Fluids.WATER;
-            BlockState state = Registration.PIPE.get().defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, water);
-            level.setBlockAndUpdate(p, state);
-            if (EventHooks.onBlockPlace(player, before, Direction.UP)) {
-                before.restore(net.minecraft.world.level.block.Block.UPDATE_ALL);
+            boolean isNew = !(level.getBlockEntity(p) instanceof PipeBlockEntity);
+            PipeBlockEntity be = isNew ? PipePlacer.place(level, player, p) : (PipeBlockEntity) level.getBlockEntity(p);
+            if (be == null) {
                 tell(player, ChatFormatting.RED, "blocked", p.getX(), p.getY(), p.getZ());
                 break;
             }
-            if (level.getBlockEntity(p) instanceof PipeBlockEntity be) {
-                be.setOwner(player.getUUID());
-                be.addType(type);
+            if (be.addType(type)) {
                 placed++;
+                job.added(p, type.bit());
             }
         }
+        job.finish();
         take(player, type, placed);
         if (placed > 0) {
             level.playSound(null, player.blockPosition(), SoundEvents.COPPER_PLACE, SoundSource.PLAYERS, 1f, 0.9f);
@@ -280,14 +270,29 @@ public class SpoolItem extends Item {
         return swapped;
     }
 
-    /** Sneak-use in the air forgets the start. */
+    /** Sneaking forgets the start, or without one takes back the last line or blueprint. */
+    private static void clearOrUndo(ItemStack stack, Player player) {
+        if (stack.has(Registration.SPOOL_START.get())) {
+            stack.remove(Registration.SPOOL_START.get());
+            tell(player, ChatFormatting.GRAY, "cleared");
+            return;
+        }
+        int back = PipePlacer.undo(player);
+        if (back > 0) {
+            player.level().playSound(null, player.blockPosition(), SoundEvents.COPPER_BREAK, SoundSource.PLAYERS, 1f, 1f);
+            tell(player, ChatFormatting.GOLD, "undone", back);
+        } else {
+            tell(player, ChatFormatting.GRAY, "nothing_to_undo");
+        }
+    }
+
+    /** Sneak-use in the air forgets the start, or undoes. */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && stack.has(Registration.SPOOL_START.get())) {
+        if (player.isShiftKeyDown()) {
             if (!level.isClientSide) {
-                stack.remove(Registration.SPOOL_START.get());
-                tell(player, ChatFormatting.GRAY, "cleared");
+                clearOrUndo(stack, player);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }

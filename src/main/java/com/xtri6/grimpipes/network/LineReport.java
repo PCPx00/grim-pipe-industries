@@ -119,7 +119,7 @@ public final class LineReport {
         return worst;
     }
 
-    private static Status further(Status a, Status b) {
+    public static Status further(Status a, Status b) {
         return b.ordinal() > a.ordinal() ? b : a;
     }
 

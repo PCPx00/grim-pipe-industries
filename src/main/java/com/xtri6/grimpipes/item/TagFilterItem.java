@@ -136,6 +136,18 @@ public class TagFilterItem extends Item {
         boolean matchesItem(Holder<Item> item, ItemStack stack);
 
         boolean matchesFluid(Holder<Fluid> fluid, FluidStack stack);
+
+        /** Anything else that has an id and tags (Mekanism chemicals). */
+        boolean matchesOther(ResourceLocation id, java.util.Collection<ResourceLocation> tags);
+    }
+
+    public static boolean matches(ItemStack filter, ResourceLocation id, java.util.Collection<ResourceLocation> tags) {
+        for (Rule rule : rules(patterns(filter))) {
+            if (rule.matchesOther(id, tags)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     record TagRule(TagKey<Item> items, TagKey<Fluid> fluids) implements Rule {
@@ -147,6 +159,11 @@ public class TagFilterItem extends Item {
         @Override
         public boolean matchesFluid(Holder<Fluid> fluid, FluidStack stack) {
             return stack.is(fluids);
+        }
+
+        @Override
+        public boolean matchesOther(ResourceLocation id, java.util.Collection<ResourceLocation> tags) {
+            return tags.contains(items.location());
         }
     }
 
@@ -160,6 +177,11 @@ public class TagFilterItem extends Item {
         public boolean matchesFluid(Holder<Fluid> fluid, FluidStack stack) {
             return fluid.tags().anyMatch(t -> pattern.matcher(t.location().toString()).matches());
         }
+
+        @Override
+        public boolean matchesOther(ResourceLocation id, java.util.Collection<ResourceLocation> tags) {
+            return tags.stream().anyMatch(t -> pattern.matcher(t.toString()).matches());
+        }
     }
 
     record IdRule(Predicate<ResourceLocation> test) implements Rule {
@@ -171,6 +193,11 @@ public class TagFilterItem extends Item {
         @Override
         public boolean matchesFluid(Holder<Fluid> fluid, FluidStack stack) {
             return test.test(BuiltInRegistries.FLUID.getKey(stack.getFluid()));
+        }
+
+        @Override
+        public boolean matchesOther(ResourceLocation id, java.util.Collection<ResourceLocation> tags) {
+            return test.test(id);
         }
     }
 

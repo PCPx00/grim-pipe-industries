@@ -34,6 +34,8 @@ public final class JeiPlugin implements IModPlugin {
         List<ItemStack> cards = java.util.Arrays.stream(PipeTier.VALUES).filter(t -> t != PipeTier.HOLLOW)
                 .map(t -> new ItemStack(Registration.UPGRADES.get(t).get())).toList();
         registration.addItemStackInfo(cards, Component.translatable("jei.grimpipes.upgrade"));
+        registration.addItemStackInfo(new ItemStack(Registration.BLUEPRINT.get()), Component.translatable("jei.grimpipes.blueprint"));
+        registration.addItemStackInfo(new ItemStack(Registration.WATCHER.get()), Component.translatable("jei.grimpipes.watcher"));
         registration.addItemStackInfo(new ItemStack(Registration.SPOOL.get()), Component.translatable("jei.grimpipes.spool"));
         registration.addItemStackInfo(new ItemStack(Registration.ABYSSAL_LINK.get()), Component.translatable("jei.grimpipes.abyssal"));
         registration.addItemStackInfo(new ItemStack(Registration.WRENCH.get()), Component.translatable("jei.grimpipes.wrench"));

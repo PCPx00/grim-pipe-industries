@@ -97,6 +97,8 @@ public final class MekanismServerCheck {
     private static void started(ServerStartedEvent event) {
         ServerLevel level = event.getServer().overworld();
         level.getChunkAt(BASE);
+        // The world is kept between runs: start from empty tanks.
+        BlockPos.betweenClosed(BASE.offset(-1, 0, -1), OMNI.offset(6, 0, 1)).forEach(p -> level.removeBlock(p, false));
         place(level, BASE, "basic_chemical_tank");
         place(level, BASE.east(4), "basic_chemical_tank");
         place(level, BASE.south(2), "electrolytic_separator");

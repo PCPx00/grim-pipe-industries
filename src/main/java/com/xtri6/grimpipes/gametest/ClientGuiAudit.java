@@ -90,6 +90,13 @@ public final class ClientGuiAudit {
             p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Registration.pipeItem(PipeType.ITEM), 64));
             p.teleportTo(s.overworld(), O.getX() + 7.5, O.getY(), O.getZ() + 9.5, 160, 40);
         }, () -> { }, "world_00_spool"));
+        STEPS.add(new Step(30, s -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            ItemStack print = new ItemStack(Registration.BLUEPRINT.get());
+            com.xtri6.grimpipes.item.BlueprintItem.copy(print, s.overworld(), O.offset(0, 0, 0), O.offset(3, 0, 6), p);
+            p.setItemInHand(InteractionHand.MAIN_HAND, print);
+            p.teleportTo(s.overworld(), O.getX() + 9.5, O.getY(), O.getZ() - 2.5, 0, 35);
+        }, () -> { }, "world_00_blueprint"));
         STEPS.add(new Step(20, s -> {
             var p = s.getPlayerList().getPlayers().get(0);
             for (var a : s.getAdvancements().getAllAdvancements()) {
@@ -133,19 +140,36 @@ public final class ClientGuiAudit {
             var screen = Minecraft.getInstance().screen;
             screen.mouseClicked(screen.width / 2.0 - 100, screen.height / 2.0 - 102 + 54 + 8, 0);
         }, "world_06_filter_loaded"));
+        // Typing a number: click the Keep readout, type 4321, press Enter; the server must have it.
+        STEPS.add(new Step(3, s -> { }, () -> {
+            var end = (com.xtri6.grimpipes.client.EndScreen) Minecraft.getInstance().screen;
+            double x = end.getGuiLeft() + 157, y = end.getGuiTop() + 35 + 24;
+            end.mouseClicked(x, y, 0);
+            end.keyPressed(69, 0, 0); // the inventory key must not close the screen
+            for (char c : "4321".toCharArray()) {
+                end.charTyped(c, 0);
+            }
+        }, "world_06b_typing"));
+        STEPS.add(new Step(10, s -> { }, () -> Minecraft.getInstance().screen.keyPressed(257, 0, 0), null));
+        STEPS.add(new Step(3, s -> {
+            int keep = at(s, 1, 0).endConfig(PipeType.ITEM.ordinal(), Direction.WEST).reserve();
+            if (keep != 4321) {
+                report("typed number is " + keep);
+            }
+        }, () -> { }, null));
         // Dragging an item in from EMI with real mouse input.
         STEPS.add(new Step(3, s -> { }, () -> mouse(653, 57, -1), null));
         STEPS.add(new Step(3, s -> { }, () -> mouse(653, 57, 1), null));
         STEPS.add(new Step(3, s -> { }, () -> mouse(600, 80, -1), null));
-        STEPS.add(new Step(3, s -> { }, () -> mouse(517, 185, -1), "world_07_emi_dragging"));
-        STEPS.add(new Step(10, s -> { }, () -> mouse(517, 185, 0), "world_08_emi_dropped"));
+        STEPS.add(new Step(3, s -> { }, () -> mouse(517, 159, -1), "world_07_emi_dragging"));
+        STEPS.add(new Step(10, s -> { }, () -> mouse(517, 159, 0), "world_08_emi_dropped"));
         STEPS.add(new Step(3, s -> {
             var cfg = at(s, 1, 0).endConfig(PipeType.ITEM.ordinal(), Direction.WEST);
             GrimPipes.LOGGER.info("[audit] filter on the server now: {} {}", cfg.mode(),
                     java.util.stream.IntStream.range(0, 9).mapToObj(i -> cfg.filter.getStackInSlot(i).toString()).toList());
         }, () -> {
             if (net.neoforged.fml.ModList.get().isLoaded("emi")) {
-                for (String id : new String[]{"pipe", "upgrade", "wrench", "spool", "tag_filter", "imprint", "soul_link", "abyssal", "field_guide"}) {
+                for (String id : new String[]{"pipe", "upgrade", "wrench", "spool", "blueprint", "watcher", "tag_filter", "imprint", "soul_link", "abyssal", "field_guide"}) {
                     if (dev.emi.emi.api.EmiApi.getRecipeManager().getRecipe(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
                             GrimPipes.MODID, "/info/" + id)) == null) {
                         report("EMI has no info page for " + id);
@@ -216,6 +240,18 @@ public final class ClientGuiAudit {
         STEPS.add(new Step(10, s -> s.getPlayerList().getPlayers().get(0).closeContainer(), () -> { }, null));
         STEPS.add(new Step(25, s -> { }, () -> ClientHooks.openOverview(O.offset(1, 0, 8)), prefix + "_06_overview_bundle"));
         STEPS.add(new Step(45, s -> { }, () -> ClientHooks.openLine(O.offset(1, 0, 0), PipeType.ITEM), prefix + "_06b_network"));
+        for (boolean low : new boolean[]{false, true}) {
+            STEPS.add(new Step(10, s -> { }, () -> Minecraft.getInstance().setScreen(null), null));
+            STEPS.add(new Step(25, s -> {
+                BlockPos wp = O.offset(1, 1, 0);
+                if (!s.overworld().getBlockState(wp).is(Registration.WATCHER.get())) {
+                    s.overworld().setBlockAndUpdate(wp, Registration.WATCHER.get().defaultBlockState());
+                }
+                var w = (com.xtri6.grimpipes.block.WatcherBlockEntity) s.overworld().getBlockEntity(wp);
+                w.apply(new com.xtri6.grimpipes.block.WatcherSettings(low ? "Coal" : "", -1, low, 1000, new ItemStack(Items.COAL), true));
+                w.open(s.getPlayerList().getPlayers().get(0));
+            }, () -> { }, prefix + (low ? "_06e_watcher_low" : "_06d_watcher")));
+        }
         STEPS.add(new Step(20, s -> open(s, 1, 0, PipeType.ITEM, Direction.WEST), () -> { }, null));
         STEPS.add(new Step(10, s -> { }, () -> {
             var mc = Minecraft.getInstance();
@@ -234,7 +270,7 @@ public final class ClientGuiAudit {
         }, () -> { }, null));
         STEPS.add(new Step(25, s -> { }, () -> ClientHooks.openTagFilter(InteractionHand.MAIN_HAND), prefix + "_07_tag_filter"));
         if (guide) {
-            for (int page = 0; page < 17; page++) {
+            for (int page = 0; page < 19; page++) {
                 int pg = page;
                 STEPS.add(new Step(6, s -> { }, () -> {
                     GuideScreen.openOnPage(pg);
@@ -396,6 +432,18 @@ public final class ClientGuiAudit {
         fitsScaled(font, "gui.grimpipes.line.hint", 184);
         fitsScaled(font, "gui.grimpipes.line.unknown", 98);
         fitsScaled(font, "gui.back", 54);
+        // Watcher (panel 220 wide)
+        for (String key : new String[]{"name", "strand", "when", "amount", "message"}) {
+            fitsScaled(font, "gui.grimpipes.watcher." + key, 74);
+        }
+        for (String key : new String[]{"strand.any", "when.stuck", "when.low"}) {
+            fitsScaled(font, "gui.grimpipes.watcher." + key, 116);
+        }
+        for (String key : new String[]{"corner", "too_big", "no_pipes", "too_many", "copied", "pasted", "cleared", "turned"}) {
+            fits(font, "message.grimpipes.blueprint." + key, screenW - 20, "512", "512");
+        }
+        fits(font, "message.grimpipes.blueprint.need_more", screenW - 20, "512", Component.translatable("item.grimpipes.chemical_pipe"));
+        fits(font, "message.grimpipes.spool.undone", screenW - 20, "128");
         // Saved filters (panel 236 wide) and the reserve column
         for (String key : new String[]{"need_name", "full", "bad_text"}) {
             fitsScaled(font, "gui.grimpipes.filters." + key, 218);
@@ -427,7 +475,7 @@ public final class ClientGuiAudit {
         fitsScaled(font, "gui.grimpipes.save", 56);
         fitsScaled(font, "gui.cancel", 56);
         // Guide: 14 lines of 210px under the title
-        for (int page = 0; page < 17; page++) {
+        for (int page = 0; page < 19; page++) {
             fitsScaled(font, "guide.grimpipes." + page + ".title", 180);
             int lines = font.split(Component.translatable("guide.grimpipes." + page + ".text"), 210).size();
             if (lines > 14) {
@@ -454,7 +502,7 @@ public final class ClientGuiAudit {
         Item[] items = {Registration.pipeItem(PipeType.ITEM), Registration.pipeItem(PipeType.OMNI), Registration.pipeItem(PipeType.CHEMICAL),
                 Registration.WRENCH.get(), Registration.UPGRADES.get(PipeTier.SOULFORGED).get(), Registration.TAG_FILTER.get(),
                 Registration.IMPRINT.get(), Registration.SOUL_LINK.get(), Registration.FIELD_GUIDE.get(),
-                Registration.SPOOL.get(), Registration.ABYSSAL_LINK.get()};
+                Registration.SPOOL.get(), Registration.ABYSSAL_LINK.get(), Registration.BLUEPRINT.get()};
         for (Item item : items) {
             List<Component> lines = new ItemStack(item).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY,
                     mc.player, TooltipFlag.Default.NORMAL);

@@ -28,6 +28,8 @@ Grim Pipe Industries is a small pipe mod that stays out of your way. Its pipes s
 
 <p align="center"><img src="docs/gifs/h_pipes.gif" alt="Five Pipes" width="100%"></p>
 
+<p align="center"><img src="docs/gifs/pipe_icons.gif" alt="Item, Fluid, Energy, Chemical and Omni pipe icons" width="60%"></p>
+
 | Pipe | Glow | Moves |
 | --- | --- | --- |
 | **Reaper Item Pipe** | Purple | Items, from any inventory (chests, machines, AE2, Refined Storage, Sophisticated Storage...) |

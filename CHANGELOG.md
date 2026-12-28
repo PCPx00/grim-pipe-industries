@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 — New pipe icons
+
+- **New item icons for all five pipes:** solid pipes with flanges and a glass window. You can see what each one carries moving inside: crates, liquid, lightning, gas bubbles, or a rainbow in a gold Omni pipe.
+
 ## 1.7.0 — Reaper Watcher, Reaper Blueprint and chemical filters
 
 **New**

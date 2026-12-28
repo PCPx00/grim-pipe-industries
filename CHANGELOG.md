@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 — New pipe icons
+
+- **New item icons for all five pipes:** solid pipes with flanges and a glass window. You can see what each one carries moving inside: crates, liquid, lightning, gas bubbles, or a rainbow in a gold Omni pipe.
+
 ## 1.7.0 for Minecraft 1.20.1 (Forge)
 
 The first version for Forge 1.20.1. It has everything 1.7.0 has on NeoForge 1.21.1, with three differences:

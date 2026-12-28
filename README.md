@@ -162,7 +162,6 @@ All of these can be changed in `config/grimpipes-common.toml`.
 ## Requirements
 - Minecraft **1.21.1**
 - NeoForge **21.1.0** or newer
-- On Minecraft **1.20.1**, use the [Forge version](https://github.com/PCPx00/grim-pipe-industries/tree/1.20.1)
 - Optional: **Mekanism** 10.7+ for the Chemical Pipe (and the chemical part of the Omni Pipe). Tested with real Mekanism tanks. As with Mekanism's own tubes, set the machine's side configuration to Output on the side you pull from.
 
 Optional extras: **Jade** or **WTHIT** (look-at tooltips), **EMI** or **JEI** (info pages, dragging into filters), **Grim Soul Industries** (extra recipes).

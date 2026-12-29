@@ -3,6 +3,7 @@ import math, os, sys
 sys.path.insert(0, 'tools')
 from PIL import ImageDraw, ImageFont
 from brand import *
+from logo import FRAMES, pipe_art, wall_shadow
 
 OUT = 'docs/gifs/'
 ITEM = 'src/main/resources/assets/grimpipes/textures/item/'
@@ -162,27 +163,18 @@ def save(name, frames, scale, ms=80):
     out[0].save(OUT + name + '.gif', save_all=True, append_images=out[1:], duration=ms, loop=0, optimize=False)
 
 
-def eyes(f):
-    return PURPLE if f % FR < 12 else [PURPLE[0], PURPLE[1], PURPLE[1], PURPLE[2], PURPLE[3]]
-
-
 def hero(f):
     im = wall(250, 80)
-    pipe(im, 0, 80, 40, f, (3, 70), vertical=True, band=6)
-    plate(im, 22, 22, 57, 57, 6)
-    s = Image.new('RGBA', (18, 17))
-    skull(s.load(), 0, 0, eyes(f))
-    s = s.resize((18, 17), Image.NEAREST)
-    outlined(im, s, 31, 31)
+    wall_shadow(im, pipe_art(f, (110, 80), (2, 13)), 0, 0)
     a, b = text_width('GRIM PIPE', 2), text_width('INDUSTRIES', 2)
-    cx = 156
+    cx = 165
     wordmark(im, 'GRIM PIPE', cx - a // 2, 9, 2, depth=3)
     wordmark(im, 'INDUSTRIES', cx - b // 2, 34, 2, face=[PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[3], PURPLE[4]], depth=3)
     words = (('Items', PURPLE), ('Fluids', BLUE), ('Energy', RED), ('Chemicals', GREEN))
     frame_edge(im)
     im = up(im, 2)
-    gap = 22
-    x = cx * 2 - (sum(width(w) for w, _ in words) + 3 * gap) // 2
+    gap = 14
+    x = cx * 2 - 8 - (sum(width(w) for w, _ in words) + 3 * gap) // 2
     for w, c in words:
         x += write(im, w, x, 125, face=c, side=c, depth=2) + gap
     return im
@@ -263,7 +255,7 @@ HEADERS = {
 }
 
 if __name__ == '__main__':
-    save('hero', [hero(f) for f in range(FR)], 2)
+    save('hero', [hero(f) for f in range(FRAMES)], 2, 60)
     save('pipe_icons', [pipe_row(f) for f in range(FR)], 1, 120)
     for k, v in HEADERS.items():
         d = header(*v)

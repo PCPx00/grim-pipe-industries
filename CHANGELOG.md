@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.7 — Skull logo is back
+
+- **Changed:** the mod logo is the skull on the four-line pipe from 1.7.4 again.
+
 ## 1.7.6 — Simpler logo
 
 - **New mod logo:** a plain iron pipe with a skull dropping out of it.

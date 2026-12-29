@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2 — Building previews with shaders
+
+- **Fixed:** the Reaper Spool and Reaper Blueprint previews, and the outline from the network screen, didn't show at all with shaders on.
+- **Changed:** those outlines are now thicker, so they are easier to see without shaders too.
+
 ## 1.7.1 — New pipe icons
 
 - **New item icons for all five pipes:** solid pipes with flanges and a glass window. You can see what each one carries moving inside: crates, liquid, lightning, gas bubbles, or a rainbow in a gold Omni pipe.

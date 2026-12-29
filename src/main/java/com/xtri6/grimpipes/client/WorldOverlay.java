@@ -47,7 +47,8 @@ final class WorldOverlay {
 
     static void render(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null || mc.player == null) {
+        // Before water and particles: shader packs drop anything drawn later than this.
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || mc.level == null || mc.player == null) {
             return;
         }
         ItemStack spool = mc.player.getMainHandItem().is(Registration.SPOOL.get()) ? mc.player.getMainHandItem() : mc.player.getOffhandItem();
@@ -63,7 +64,7 @@ final class WorldOverlay {
         PoseStack pose = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        VertexConsumer lines = buffers.getBuffer(RenderType.debugFilledBox());
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         if (highlight != null) {
@@ -78,7 +79,7 @@ final class WorldOverlay {
             blueprint(mc, pose, lines, print);
         }
         pose.popPose();
-        buffers.endBatch(RenderType.lines());
+        buffers.endBatch(RenderType.debugFilledBox());
     }
 
     private static void spool(Minecraft mc, PoseStack pose, VertexConsumer lines, ItemStack spool) {
@@ -118,7 +119,7 @@ final class WorldOverlay {
         if (!print.has(Registration.BLUEPRINT_DATA.get())) {
             BlockPos start = SpoolItem.start(print, mc.level);
             if (start != null) {
-                LevelRenderer.renderLineBox(pose, lines, AABB.encapsulatingFullBlocks(start, hit.getBlockPos()).inflate(0.02), 0.72f, 0.55f, 1f, 1f);
+                edges(pose, lines, AABB.encapsulatingFullBlocks(start, hit.getBlockPos()).inflate(0.02), 0xFFB98CFF);
             }
             return;
         }
@@ -130,7 +131,24 @@ final class WorldOverlay {
     }
 
     private static void box(PoseStack pose, VertexConsumer lines, BlockPos p, double grow, int argb) {
-        LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(grow),
+        edges(pose, lines, new AABB(p).inflate(grow), argb);
+    }
+
+    /** The twelve edges of a box as thin bars. Real lines are one pixel wide with shaders, too thin to see. */
+    private static void edges(PoseStack pose, VertexConsumer out, AABB b, int argb) {
+        double w = 0.02;
+        for (int i = 0; i < 4; i++) {
+            double y = (i & 1) == 0 ? b.minY : b.maxY, z = (i & 2) == 0 ? b.minZ : b.maxZ;
+            bar(pose, out, b.minX - w, y - w, z - w, b.maxX + w, y + w, z + w, argb);
+            double x = (i & 1) == 0 ? b.minX : b.maxX;
+            bar(pose, out, x - w, b.minY + w, z - w, x + w, b.maxY - w, z + w, argb);
+            double y2 = (i & 2) == 0 ? b.minY : b.maxY;
+            bar(pose, out, x - w, y2 - w, b.minZ + w, x + w, y2 + w, b.maxZ - w, argb);
+        }
+    }
+
+    private static void bar(PoseStack pose, VertexConsumer out, double x0, double y0, double z0, double x1, double y1, double z1, int argb) {
+        LevelRenderer.addChainedFilledBoxVertices(pose, out, x0, y0, z0, x1, y1, z1,
                 ((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, 1f);
     }
 }

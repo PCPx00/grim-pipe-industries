@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.6 — Simpler logo
+
+- **New mod logo:** a plain iron pipe with a skull dropping out of it.
+
 ## 1.7.5 — Logo is a pipe now
 
 - **Redrawn mod logo:** a round steel pipe with an open end and a glass window, with the skull riding through it. The project page has an animated version.

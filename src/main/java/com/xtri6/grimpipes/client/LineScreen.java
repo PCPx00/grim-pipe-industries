@@ -1,7 +1,6 @@
 package com.xtri6.grimpipes.client;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import com.xtri6.grimpipes.Registration;
@@ -62,9 +61,8 @@ public class LineScreen extends Screen {
             return;
         }
         info = msg;
-        // Inputs, then outputs; stuck ones first in each group so they are easy to find.
         ends = new ArrayList<>(msg.ends());
-        ends.sort(Comparator.comparing((Packets.LineEnd e) -> !e.input()).thenComparing(e -> !Status.byIndex(e.status()).isProblem()));
+        ends.sort(Packets.LineEnd.ORDER);
         scroll = Math.max(0, Math.min(scroll, ends.size() - ROWS));
     }
 

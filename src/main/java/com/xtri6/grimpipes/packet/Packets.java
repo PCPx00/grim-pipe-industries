@@ -277,6 +277,18 @@ public final class Packets {
 
     /** One end of the line. Rates are per second, one per resource kind. */
     public record LineEnd(net.minecraft.core.GlobalPos pipe, int dir, boolean input, int block, int status, long[] rates) {
+        /**
+         * Inputs, then outputs; stuck ones first in each group so they are easy to find. The rest goes by place,
+         * so rows don't trade places when the line is rebuilt.
+         */
+        public static final java.util.Comparator<LineEnd> ORDER = java.util.Comparator.comparing((LineEnd e) -> !e.input())
+                .thenComparing(e -> !LineReport.Status.byIndex(e.status()).isProblem())
+                .thenComparing(e -> e.pipe().dimension().location())
+                .thenComparingInt(e -> e.pipe().pos().getX())
+                .thenComparingInt(e -> e.pipe().pos().getZ())
+                .thenComparingInt(e -> e.pipe().pos().getY())
+                .thenComparingInt(LineEnd::dir);
+
         static final StreamCodec<ByteBuf, LineEnd> CODEC = StreamCodec.of((buf, e) -> {
             net.minecraft.core.GlobalPos.STREAM_CODEC.encode(buf, e.pipe());
             buf.writeByte(e.dir());

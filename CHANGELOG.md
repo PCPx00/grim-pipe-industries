@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3 — Network screen rows
+
+- **Fixed:** rows in the network screen could trade places when the line changed. They now keep a fixed order: Input ends first, then Output ends, with stuck ones at the top of each group.
+
 ## 1.7.2 — Building previews with shaders
 
 - **Fixed:** the Reaper Spool and Reaper Blueprint previews, and the outline from the network screen, didn't show at all with shaders on.

@@ -1470,4 +1470,24 @@ public final class PipeGameTests {
             h.succeed();
         });
     }
+
+    /** Rows of the network screen keep their order, whatever order the server found the ends in. */
+    @GameTest(template = "empty")
+    public static void network_screen_rows_keep_their_order(GameTestHelper h) {
+        java.util.List<com.xtri6.grimpipes.packet.Packets.LineEnd> ends = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            ends.add(new com.xtri6.grimpipes.packet.Packets.LineEnd(net.minecraft.core.GlobalPos.of(h.getLevel().dimension(),
+                    new BlockPos(i / 4, i % 2, i / 2 % 2)), i % 6, i == 5,
+                    0, i == 7 ? com.xtri6.grimpipes.network.LineReport.Status.FULL.ordinal() : 0, new long[0]));
+        }
+        ends.sort(com.xtri6.grimpipes.packet.Packets.LineEnd.ORDER);
+        var want = java.util.List.copyOf(ends);
+        h.assertTrue(want.get(0).input() && want.get(1).status() != 0, "inputs first, then stuck outputs");
+        for (int seed = 0; seed < 20; seed++) {
+            java.util.Collections.shuffle(ends, new java.util.Random(seed));
+            ends.sort(com.xtri6.grimpipes.packet.Packets.LineEnd.ORDER);
+            h.assertTrue(ends.equals(want), "rows changed places");
+        }
+        h.succeed();
+    }
 }

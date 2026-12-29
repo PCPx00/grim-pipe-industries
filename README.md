@@ -230,5 +230,7 @@ The jar appears in `build/libs/`. On Windows you can double-click `BUILD.bat` (s
 ## Modpacks
 Yes! You may include Grim Pipe Industries in any modpack on CurseForge or Modrinth. It was made for, and first shipped in, the **Nine Craft** modpack, alongside Grim Soul Industries.
 
+<p align="center"><a href="https://discord.gg/p8vhxBYG4X"><img src="docs/gifs/discord.gif" alt="Join the Discord" width="100%"></a></p>
+
 ## License
 Copyright © 2026 xTri6. All Rights Reserved. See [LICENSE](LICENSE) for what you can and can't do.

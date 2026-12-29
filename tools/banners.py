@@ -210,6 +210,76 @@ def hero(f):
     return im
 
 
+def bubble(im, x0, y0, x1, y1, f):
+    """A speech bubble with typing dots, its tail pointing at the skull."""
+    px = im.load()
+    ins = lambda x, y, m=0: x0 + m <= x <= x1 - m and y0 + m <= y <= y1 - m and min(x - x0, x1 - x) + min(y - y0, y1 - y) >= 2 + m
+    tail = {(x0 - i, y1 - 8 + j) for i in range(5) for j in range(i, 6)}
+    inner = {(x, y) for x, y in tail if (x - 1, y) in tail and (x, y - 1) in tail and (x, y + 1) in tail} | {(x0 + i, y1 - 8 + j) for i in (0, 1) for j in range(2, 5)}
+    for y in range(y0, y1 + 4):
+        for x in range(x0 - 5, x1 + 3):
+            if ins(x - 2, y - 3) or (x - 2, y - 3) in tail:
+                px[x, y] = INK + (255,)
+    for x, y in tail:
+        px[x, y] = INK + (255,)
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if ins(x, y):
+                px[x, y] = (INK if not ins(x, y, 1) else BONE[4] if y == y0 + 1 or x == x0 + 1 else BONE[2] if y >= y1 - 2 else BONE[3]) + (255,)
+    for x, y in inner:
+        px[x, y] = BONE[3] + (255,)
+    on = (f // 4) % 4
+    for i in range(3):
+        cx, cy = (x0 + x1) // 2 - 7 + i * 6, (y0 + y1) // 2 - (2 if i == on else 1)
+        for b in range(3):
+            for a in range(3):
+                px[cx + a, cy + b] = (PURPLE[2] if i == on else PURPLE[1] if b < 2 else PURPLE[0]) + (255,)
+
+
+def discord(f):
+    """The community banner: the skull is typing."""
+    w, h, cx = 250, 76, 170
+    im = wall(w, h)
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot((x - cx) / 96, (y - 32) / 40) + .04 * math.sin(2 * math.pi * f / HERO)
+            k = 0 if d > 1 else 1 if d > .78 else 2 if d > .5 else 3
+            c = px[x, y]
+            px[x, y] = (c[0] + 11 * k, c[1] + 2 * k, c[2] + 27 * k, 255)
+    lit = im.copy().load()
+    pipe(im, 0, h, 32, f / 2, (5, 64), vertical=True, band=6)
+    plate(im, 14, 20, 49, 55, 6)
+    s = Image.new('RGBA', (18, 17))
+    skull(s.load(), 0, 0, eyes(f, HERO))
+    outlined(im, s, 23, 29)
+    bubble(im, 60, 19, 87, 38, f)
+    before = im.copy()
+    a, b = text_width('JOIN THE', 2), text_width('DISCORD', 2)
+    wordmark(im, 'JOIN THE', cx - a // 2, 9, 2, depth=3)
+    wordmark(im, 'DISCORD', cx - b // 2, 33, 2, face=PURPLE, depth=3)
+    px, old = im.load(), before.load()
+    shine = -40 + f * 11
+    faces = set(BONE[2:]) | set(PURPLE[2:])
+    for y in range(6, 54):
+        for x in range(92, w - 6):
+            if px[x, y] != old[x, y] and px[x, y][:3] in faces and 0 <= x + y // 2 - 70 - shine < 9:
+                px[x, y] = (255, 255, 255, 255)
+    import random
+    rnd = random.Random(9)
+    for _ in range(30):
+        x0, y0, rise, ph = rnd.randrange(56, w - 8), rnd.randrange(28, h - 6), rnd.randrange(14, 30), rnd.random()
+        t = (f / HERO + ph) % 1
+        x, y = x0 + (0, 1, 0, -1)[int(t * 8) % 4], round(y0 - rise * t)
+        if y > 5 and px[x, y] == lit[x, y]:
+            px[x, y] = PURPLE[4 if t < .3 else 3 if t < .65 else 2] + (255,)
+    legendary(im, f / HERO, mids=False)
+    im = up(im, 2)
+    t = 'discord.gg/p8vhxBYG4X'
+    write(im, t, cx * 2 - width(t) // 2, 117, depth=2)
+    return im
+
+
 def header(title, name):
     def draw(f):
         im = wall(340, 36)
@@ -286,6 +356,7 @@ HEADERS = {
 
 if __name__ == '__main__':
     save('hero', [hero(f) for f in range(HERO)], 2, 70)
+    save('discord', [discord(f) for f in range(HERO)], 2, 70)
     save('pipe_icons', [pipe_row(f) for f in range(FR)], 1, 120)
     for k, v in HEADERS.items():
         d = header(*v)

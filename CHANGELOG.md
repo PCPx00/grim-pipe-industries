@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.4 — New logo
+
+- **New mod logo:** a hand-placed pixel skull on a four-line pipe, shown in the mod list.
+
 ## 1.7.3 — Network screen rows
 
 - **Fixed:** rows in the network screen could trade places when the line changed. They now keep a fixed order: Input ends first, then Output ends, with stuck ones at the top of each group.

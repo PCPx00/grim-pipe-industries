@@ -13,34 +13,54 @@
   <a href="https://github.com/PCPx00/grim-pipe-industries/issues"><img src="docs/gifs/b_issues.gif" alt="Report a bug" width="30%"></a>
 </p>
 
+<h3 align="center">Items. Fluids. Energy. Chemicals. One clean pipe.</h3>
+
 <p align="center">
-  <b>Items. Fluids. Energy. Chemicals. One clean pipe.</b><br>
-  Minimal, lag-free pipes for <b>NeoForge 1.21.1</b>, built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a>.
+  Small, lag-free pipes for <b>NeoForge 1.21.1</b>, built to match <a href="https://github.com/PCPx00/grim-soul-industries">Grim Soul Industries</a><br>
+  and <a href="https://github.com/PCPx00/grim-storage-industries">Grim Storage Industries</a>.
 </p>
 
 <p align="center"><img src="docs/gifs/showcase.gif" alt="Grim Pipe Industries in game" width="85%"></p>
 
-## Overview
+**Grim Pipe Industries** gives you five slate pipes, each with a glowing core in its own color. Stack several in **one block** and they all reach **the same side** of a machine. Speed comes from cards you put **only in the end that pulls**, never in the pipes in between.
 
-Grim Pipe Industries is a small pipe mod that stays out of your way. Its pipes share the slate casing of [Grim Storage Industries](https://github.com/PCPx00/grim-storage-industries), with a glowing core in each pipe's own color that stays bright at night. The Omni pipe glows in shifting RGB. Place a pipe, flip the end you want to pull from to **Input** with the **Reaper Wrench**, and you're done. Every pipe is the same clean size. You can stack several kinds into **one block**, so an item pipe, a fluid pipe and an energy pipe can all connect to **the same side** of one machine. Speed comes from cards you put **only in the Input end**, never in the pipes in between.
+### Up and running in three steps
 
-<p align="center"><img src="docs/gallery/02_factory_day.png" width="85%"></p>
+> **1.** Run a pipe from one block to another.<br>
+> **2.** Click the end you want to pull from with the **Reaper Wrench**. Its plate turns gold: that's the **Input**.<br>
+> **3.** Right-click that end with an empty hand to add a speed card or a filter. Done.
+
+### What you get
+
+| | |
+| :---: | --- |
+| <img src="docs/icons/omni_pipe.png" width="32" alt=""> | **Five pipes** for items, fluids, energy and Mekanism chemicals, plus the Omni pipe that carries all four |
+| <img src="docs/icons/item_pipe.png" width="32" alt=""> | **Bundles:** any mix of the five in one block, all on one face |
+| <img src="docs/icons/tag_filter.png" width="32" alt=""> | **Real sorting:** filters, tags, whole mods, priority, stock limits and saved filters |
+| <img src="docs/icons/reaper_spool.png" width="32" alt=""> | **Fast building:** lay a whole line in two clicks, copy a setup with a blueprint, undo a mistake |
+| <img src="docs/icons/field_guide.png" width="32" alt=""> | **Answers, not guesses:** one screen shows every end of a line and why it's stuck, and the Reaper Watcher warns you |
+| <img src="docs/icons/abyssal_soul_link.png" width="32" alt=""> | **Soul Links** that join pipes across the world, or across dimensions |
+| <img src="docs/icons/soulforged_upgrade.png" width="32" alt=""> | **Up to 5,120 items a second**, with pipes that never tick |
+
+<p align="center"><img src="docs/gallery/06_dusk_line.png" alt="A factory line at sunset" width="85%"></p>
 
 <p align="center"><img src="docs/gifs/h_pipes.gif" alt="Five Pipes" width="100%"></p>
 
-<p align="center"><img src="docs/gifs/pipe_icons.gif" alt="Item, Fluid, Energy, Chemical and Omni pipe icons" width="60%"></p>
+<p align="center"><img src="docs/gifs/pipe_icons.gif" alt="Item, Fluid, Energy, Chemical and Omni pipe icons" width="85%"></p>
 
-| Pipe | Glow | Moves |
-| --- | --- | --- |
-| **Reaper Item Pipe** | Purple | Items, from any inventory (chests, machines, AE2, Refined Storage, Sophisticated Storage...) |
-| **Reaper Fluid Pipe** | Blue | Any fluid, from any tank |
-| **Reaper Energy Pipe** | Red | Forge Energy (FE), from any generator or battery |
-| **Reaper Chemical Pipe** | Green | Mekanism gases, infuse types, pigments and slurries (Mekanism optional) |
-| **Reaper Omni Pipe** | RGB | **All four** on a single pipe |
+| | Pipe | Glow | Moves |
+| :---: | --- | --- | --- |
+| <img src="docs/icons/item_pipe.png" width="32" alt=""> | **Reaper Item Pipe** | Purple | Items, from any inventory (chests, machines, AE2, Refined Storage, Sophisticated Storage...) |
+| <img src="docs/icons/fluid_pipe.png" width="32" alt=""> | **Reaper Fluid Pipe** | Blue | Any fluid, from any tank |
+| <img src="docs/icons/energy_pipe.png" width="32" alt=""> | **Reaper Energy Pipe** | Red | Forge Energy (FE), from any generator or battery |
+| <img src="docs/icons/chemical_pipe.png" width="32" alt=""> | **Reaper Chemical Pipe** | Green | Mekanism gases, infuse types, pigments and slurries (Mekanism optional) |
+| <img src="docs/icons/omni_pipe.png" width="32" alt=""> | **Reaper Omni Pipe** | RGB | **All four** on a single pipe |
 
 Pipes store nothing, so nothing can get stuck, mixed or lost inside them. Items arrive instantly with no item entities to render. Outputs are served round-robin by default, so every machine on a line gets its share. Pipes that are moving something show a soft flowing glow, so you can see at a glance which lines are working.
 
 <p align="center"><img src="docs/gifs/h_bundles.gif" alt="Stack them on one side" width="100%"></p>
+
+<p align="center"><img src="docs/gifs/bundle.gif" alt="Adding pipes to one block" width="70%"></p>
 
 Right-click a placed pipe with a different pipe and both share that block, each as its own strand. A **bundle** can hold any mix of the five, and every strand connects to the **same face** of a chest or machine on its own. Pull drops out of a Virtualization Chamber and push power into it, both through the one face.
 
@@ -49,7 +69,9 @@ Right-click a placed pipe with a different pipe and both share that block, each 
 - Sneak-click the face of a chest that already has a pipe in front of it, holding a second pipe, to add it there directly.
 - **Paint:** right-click a pipe with any dye. Pipes painted different colors never join, so two lines can run side by side without mixing. Unpainted pipes join any color; click again with the same dye to remove it. Sneak-click to paint the whole line at once.
 
-<p align="center"><img src="docs/gallery/03_macro_bundle.png" width="85%"></p>
+**Paint:** three lines side by side, and none of them mix.
+
+<p align="center"><img src="docs/gifs/paint.gif" alt="Painting pipes with dye" width="70%"></p>
 
 <p align="center"><img src="docs/gifs/h_ends.gif" alt="Input ends and filters" width="100%"></p>
 
@@ -83,7 +105,7 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 
 **Sneak-click a pipe with an empty hand** to see every end of that block in one screen: each strand, each side, Input or Output, and its card. Click an end there to open its settings, right-click to switch it between Input and Output.
 
-**Click a strand's name in that screen** to open the **network screen**: every end on the line, what each one moved in the last second, and why the others are stuck (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world.
+**Click a strand's name in that screen** to open the **network screen**: every end on the line, what each one moved in the last second, and why the others are stuck (full, filtered, no signal, nothing to take, not loaded...). Hover a row for how to fix it, or click it to outline that end in the world. Input ends come first, then Output ends, with stuck ones at the top of each group.
 
 <p align="center"><img src="docs/gallery/08_gui.png" width="62%"></p>
 
@@ -94,11 +116,13 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 | Tool | What it does |
 | --- | --- |
 | **Exact match** (book button on every filter) | Off: a filter matches the item, ignoring enchantments, damage and contents. On: it must match exactly. |
-| **Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids and chemicals too. |
-| **Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. Sneak-use it to undo the last line. |
-| **Reaper Blueprint** | Click two corners to copy a pipe setup with its filters, limits, paint and ends, then click a block to build it again from your inventory. Use it in the air to turn it. |
-| **Reaper Watcher** | Place it next to a pipe. It warns you when the line is stuck or an item runs low: it glows, gives a redstone signal and sends you a message with the name you gave it. |
-| **Reaper Imprint** | Sneak-click an end to copy its settings, then click other ends to paste them: mode, filter, redstone, priority and distribution. Speed cards stay put. Handy for big sorting walls. |
+| <img src="docs/icons/tag_filter.png" width="32" alt=""><br>**Reaper Tag Filter** | Put it in any filter slot and type rules: `#c:ingots` (a tag), `#c:ores/*` (every tag under it), `@mekanism` (a whole mod), `*_log` (item ids with `*` as a wildcard). Shows what it matches as you type. Works for fluids and chemicals too. |
+| <img src="docs/icons/reaper_spool.png" width="32" alt=""><br>**Reaper Spool** | Click where a line starts, then where it ends: it lays the pipes in between from your inventory, with a live preview. Sneak-click a pipe to swap its whole line to another type; cards and settings stay. Sneak-use it to undo the last line. |
+| <img src="docs/icons/reaper_blueprint.png" width="32" alt=""><br>**Reaper Blueprint** | Click two corners to copy a pipe setup with its filters, limits, paint and ends, then click a block to build it again from your inventory. Use it in the air to turn it. |
+| <img src="docs/icons/reaper_watcher.png" width="32" alt=""><br>**Reaper Watcher** | Place it next to a pipe. It warns you when the line is stuck or an item runs low: it glows, gives a redstone signal and sends you a message with the name you gave it. |
+| <img src="docs/icons/reaper_imprint.png" width="32" alt=""><br>**Reaper Imprint** | Sneak-click an end to copy its settings, then click other ends to paste them: mode, filter, redstone, priority and distribution. Speed cards stay put. Handy for big sorting walls. |
+
+The previews and outlines show up with shaders on too (checked with Iris and Complementary Reimagined).
 
 **Reaper Spool:** click the start, click the end, done. Sneak-use to take it back.
 
@@ -124,17 +148,25 @@ Machines that push on their own (hoppers, generators, auto-eject) can push strai
 - **Servers:** speeds come from the server's config, and the screens show the server's numbers, not your local ones.
 - **Languages:** English, Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.
 
+**Soul Link:** two pipes, no line between them.
+
+<p align="center"><img src="docs/gifs/link.gif" alt="Two pipes joined by a link" width="70%"></p>
+
+**Facades:** the line disappears into the wall and keeps running.
+
+<p align="center"><img src="docs/gifs/facade.gif" alt="Hiding a line behind blocks" width="70%"></p>
+
 <p align="center"><img src="docs/gifs/h_tiers.gif" alt="Speed cards" width="100%"></p>
 
 Speed cards use the Grim Soul Industries tiers and colors. With Grim Soul Industries installed, a Grim Soul speed card also crafts the Soulforged card. Only **Input ends** need one: a single Soulforged card on the end that pulls runs a whole line of plain pipes at full speed. The card's color shows on the corners of the end plate.
 
-| Tier | Items | Fluid | Energy | Chemicals |
-| --- | --- | --- | --- | --- |
-| **Hollow** (no card) | 8 /s | 100 mB/t | 1,000 FE/t | 200 mB/t |
-| **Whispering** | 32 /s | 400 mB/t | 8,000 FE/t | 800 mB/t |
-| **Restless** | 128 /s | 1,600 mB/t | 64,000 FE/t | 3,200 mB/t |
-| **Wraithbound** | 640 /s | 6,400 mB/t | 512,000 FE/t | 12,800 mB/t |
-| **Soulforged** | 5,120 /s | 25,600 mB/t | 4,096,000 FE/t | 51,200 mB/t |
+| | Tier | Items | Fluid | Energy | Chemicals |
+| :---: | --- | --- | --- | --- | --- |
+| | **Hollow** (no card) | 8 /s | 100 mB/t | 1,000 FE/t | 200 mB/t |
+| <img src="docs/icons/whispering_upgrade.png" width="32" alt=""> | **Whispering** | 32 /s | 400 mB/t | 8,000 FE/t | 800 mB/t |
+| <img src="docs/icons/restless_upgrade.png" width="32" alt=""> | **Restless** | 128 /s | 1,600 mB/t | 64,000 FE/t | 3,200 mB/t |
+| <img src="docs/icons/wraithbound_upgrade.png" width="32" alt=""> | **Wraithbound** | 640 /s | 6,400 mB/t | 512,000 FE/t | 12,800 mB/t |
+| <img src="docs/icons/soulforged_upgrade.png" width="32" alt=""> | **Soulforged** | 5,120 /s | 25,600 mB/t | 4,096,000 FE/t | 51,200 mB/t |
 
 All of these can be changed in `config/grimpipes-common.toml`.
 
@@ -149,13 +181,14 @@ All of these can be changed in `config/grimpipes-common.toml`.
 - **Never loads chunks.**
 - Measured on a real server: a single network of **1,024 pipes with 32 ends** costs about **0.1 ms per tick**, roughly 0.2% of the tick budget.
 
-<p align="center"><img src="docs/gallery/06_dusk_line.png" width="85%"></p>
+<p align="center"><img src="docs/gallery/02_factory_day.png" width="85%"></p>
 
-## Gallery
+<p align="center"><img src="docs/gifs/h_gallery.gif" alt="Gallery" width="100%"></p>
+
 | | |
-| --- | --- |
-| ![](docs/gallery/05_omni_bundle.png) | ![](docs/gallery/03_macro_bundle.png) |
-| ![](docs/gallery/06_dusk_line.png) | ![](docs/gallery/04_tier_row.png) |
+| :---: | :---: |
+| ![](docs/gallery/03_macro_bundle.png)<br>All five pipes in one block | ![](docs/gallery/05_omni_bundle.png)<br>The same bundle at night |
+| ![](docs/gallery/10_paint.png)<br>Painted lines | ![](docs/gallery/11_watcher.png)<br>The Reaper Watcher raising the alarm |
 
 <p align="center"><img src="docs/gifs/h_info.gif" alt="Requirements & Modpacks" width="100%"></p>
 

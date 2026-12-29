@@ -107,3 +107,64 @@ def wordmark(im, t, x0, y0, s, face=BONE, side=PURPLE, depth=None):
 
 def up(im, s):
     return im.resize((im.width * s, im.height * s), Image.NEAREST)
+
+
+def eyes(f, n):
+    """The eyes flare up once a loop."""
+    d = min(f, n - f) / n
+    return PURPLE if d > .16 else [PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[4], (255, 255, 255)] if d < .09 else [PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[4], PURPLE[4]]
+
+
+def sparks(im, f, n, count, seed, keep=lambda x, y: False):
+    """Purple embers drifting up over the dark parts of the wall only."""
+    import random
+    rnd = random.Random(seed)
+    px = im.load()
+    walls = set(WALL) | {INK}
+    for _ in range(count):
+        x0, y0, rise, ph = rnd.randrange(5, im.width - 5), rnd.randrange(im.height // 3, im.height - 5), rnd.randrange(12, 26), rnd.random()
+        t = (f / n + ph) % 1
+        x, y = x0 + (0, 1, 0, -1)[int(t * 8) % 4], round(y0 - rise * t)
+        if 4 < y < im.height - 4 and px[x, y][:3] in walls and not keep(x, y):
+            px[x, y] = PURPLE[4 if t < .3 else 3 if t < .65 else 2] + (255,)
+
+
+def gem(px, cx, cy, r, bright):
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            d = abs(x) + abs(y)
+            if d > r:
+                continue
+            c = INK if d == r else (255, 255, 255) if bright and d <= 1 else PURPLE[4] if x + y < 0 and d < r else PURPLE[3] if y <= 0 else PURPLE[2]
+            px[cx + x, cy + y] = c + (255,)
+
+
+def legendary(im, t, mids=False):
+    """Purple light flowing round the border, two bright runners, and a gem in each corner."""
+    import math
+    px = im.load()
+    W, H = im.size
+    per = 2 * (W + H)
+    ramp = [PURPLE[1], PURPLE[2], PURPLE[2], PURPLE[3], PURPLE[3], PURPLE[4]]
+    for y in range(H):
+        for x in range(W):
+            d = min(x, y, W - 1 - x, H - 1 - y)
+            if d > 3:
+                continue
+            s = x if y == d else W + y if W - 1 - x == d else 2 * W + H - x if H - 1 - y == d else per - y
+            run = min((t + k / 2 - s / per) % 1 for k in (0, 1))         # how far behind a runner this spot is
+            wave = .5 + .5 * math.sin(2 * math.pi * (s / per * 6 - t * 2))
+            if d in (0, 3):
+                c = INK
+            elif run < .035:
+                c = (255, 255, 255) if run < .014 else PURPLE[4]
+            else:
+                c = ramp[min(5, int(wave * 4) + (1 if d == 1 else 0))]
+            px[x, y] = c + (255,)
+    spots = [(5, 5), (W - 6, 5), (5, H - 6), (W - 6, H - 6)] + ([(W // 2, 5), (W // 2, H - 6)] if mids else [])
+    for i, (x, y) in enumerate(spots):
+        for b in range(-7, 8):
+            for a in range(-7, 8):
+                if abs(a) + abs(b) <= 7 and 3 < x + a < W - 4 and 3 < y + b < H - 4:
+                    px[x + a, y + b] = INK + (255,)
+        gem(px, x, y, 5, int(t * 12 + i * 2) % 6 == 0)

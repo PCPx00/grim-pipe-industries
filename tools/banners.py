@@ -162,29 +162,51 @@ def save(name, frames, scale, ms=80):
     out[0].save(OUT + name + '.gif', save_all=True, append_images=out[1:], duration=ms, loop=0, optimize=False)
 
 
-def eyes(f):
-    return PURPLE if f % FR < 12 else [PURPLE[0], PURPLE[1], PURPLE[1], PURPLE[2], PURPLE[3]]
+HERO = 32
 
 
 def hero(f):
-    im = wall(250, 80)
-    pipe(im, 0, 80, 40, f, (3, 70), vertical=True, band=6)
-    plate(im, 22, 22, 57, 57, 6)
+    """The main banner: the logo's pipe and skull in legendary purple."""
+    w, h, cx = 250, 84, 156
+    im = wall(w, h)
+    px = im.load()
+    for y in range(h):                          # purple light behind the name, in hard steps on the bricks
+        for x in range(w):
+            d = math.hypot((x - cx) / 100, (y - 36) / 44) + .04 * math.sin(2 * math.pi * f / HERO)
+            k = 0 if d > 1 else 1 if d > .78 else 2 if d > .5 else 3
+            c = px[x, y]
+            px[x, y] = (c[0] + 11 * k, c[1] + 2 * k, c[2] + 27 * k, 255)
+    lit = im.copy().load()
+    pipe(im, 0, h, 40, f / 2, (6, 71), vertical=True, band=6)
+    plate(im, 22, 24, 57, 59, 6)
     s = Image.new('RGBA', (18, 17))
-    skull(s.load(), 0, 0, eyes(f))
-    s = s.resize((18, 17), Image.NEAREST)
-    outlined(im, s, 31, 31)
+    skull(s.load(), 0, 0, eyes(f, HERO))
+    outlined(im, s, 31, 33)
+    before = im.copy()
     a, b = text_width('GRIM PIPE', 2), text_width('INDUSTRIES', 2)
-    cx = 156
-    wordmark(im, 'GRIM PIPE', cx - a // 2, 9, 2, depth=3)
-    wordmark(im, 'INDUSTRIES', cx - b // 2, 34, 2, face=[PURPLE[0], PURPLE[1], PURPLE[2], PURPLE[3], PURPLE[4]], depth=3)
-    words = (('Items', PURPLE), ('Fluids', BLUE), ('Energy', RED), ('Chemicals', GREEN))
-    frame_edge(im)
+    wordmark(im, 'GRIM PIPE', cx - a // 2, 12, 2, depth=4)
+    wordmark(im, 'INDUSTRIES', cx - b // 2, 38, 2, face=PURPLE, depth=4)
+    px, old = im.load(), before.load()
+    shine = -40 + f * 11                        # a glint across the letter faces
+    faces = set(BONE[2:]) | set(PURPLE[2:])
+    for y in range(8, 60):
+        for x in range(70, w - 6):
+            if px[x, y] != old[x, y] and px[x, y][:3] in faces and 0 <= x + y // 2 - 70 - shine < 9:
+                px[x, y] = (255, 255, 255, 255)
+    import random
+    rnd = random.Random(5)
+    for _ in range(34):                         # embers rising off the name
+        x0, y0, rise, ph = rnd.randrange(66, w - 8), rnd.randrange(30, h - 6), rnd.randrange(16, 34), rnd.random()
+        t = (f / HERO + ph) % 1
+        x, y = x0 + (0, 1, 0, -1)[int(t * 8) % 4], round(y0 - rise * t)
+        if y > 5 and px[x, y] == lit[x, y]:
+            px[x, y] = PURPLE[4 if t < .3 else 3 if t < .65 else 2] + (255,)
+    legendary(im, f / HERO, mids=True)
     im = up(im, 2)
-    gap = 22
-    x = cx * 2 - (sum(width(w) for w, _ in words) + 3 * gap) // 2
-    for w, c in words:
-        x += write(im, w, x, 125, face=c, side=c, depth=2) + gap
+    words = (('Items', PURPLE), ('Fluids', BLUE), ('Energy', RED), ('Chemicals', GREEN))
+    x = cx * 2 - (sum(width(w) for w, _ in words) + 3 * 20) // 2
+    for t, c in words:
+        x += write(im, t, x, 131, face=c, side=c, depth=2) + 20
     return im
 
 
@@ -263,7 +285,7 @@ HEADERS = {
 }
 
 if __name__ == '__main__':
-    save('hero', [hero(f) for f in range(FR)], 2)
+    save('hero', [hero(f) for f in range(HERO)], 2, 70)
     save('pipe_icons', [pipe_row(f) for f in range(FR)], 1, 120)
     for k, v in HEADERS.items():
         d = header(*v)

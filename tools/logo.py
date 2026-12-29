@@ -6,7 +6,9 @@ from brand import *
 N = 64
 
 
-def logo():
+def logo(f=None):
+    """f=None is the still logo; 0..33 are the frames of the animated one."""
+    t = f or 0
     im = Image.new('RGBA', (N, N), INK + (255,))
     px = im.load()
     # deepslate brick wall
@@ -52,7 +54,7 @@ def logo():
                 else:
                     c = r[3] if e <= 3 else r[2] if e <= 5 else r[1]
                     # light running through the core
-                    g = (u + 200 + k * 9) % 34
+                    g = (u + 200 - t + k * 9) % 34
                     if e in (3, 4) and g < 9:
                         c = r[4]
             px[x, y] = c + (255,)
@@ -84,13 +86,17 @@ def logo():
                 px[x - (x > 32) + i, y - (y > 32) + j] = ((SLATE[6] if i + j == 0 else SLATE[0] if i + j == 2 else SLATE[4])) + (255,)
     # skull with a shadow under it
     s = Image.new('RGBA', (N, N))
-    skull(s.load(), 23, 23)
+    skull(s.load(), 23, 23, PURPLE if f is None else eyes(t, 34))
     sp = s.load()
     for y in range(N):
         for x in range(N):
             if not sp[x, y][3] and any(0 <= x - i < N and 0 <= y - j < N and sp[x - i, y - j][3] for i in (-1, 0, 1) for j in (-1, 0, 1, 2)):
                 px[x, y] = INK + (255,)
     im.alpha_composite(s)
+    if f is not None:
+        sparks(im, t, 34, 16, 3, lambda x, y: 14 < x < 49 and 14 < y < 49)
+        legendary(im, t / 34)
+        return im
     # frame
     for y in range(N):
         for x in range(N):
@@ -105,5 +111,17 @@ def logo():
 
 
 if __name__ == '__main__':
-    im = logo()
-    up(im, 8).save('src/main/resources/grimpipes_logo.png')
+    up(logo(), 8).save('src/main/resources/grimpipes_logo.png')
+    up(logo(), 8).save('docs/logo.png')
+    fr = []
+    for f in range(34):
+        a = logo(f)
+        flat = Image.new('RGB', a.size, INK)
+        flat.paste(a, (0, 0), a)
+        fr.append(flat)
+    strip = Image.new('RGB', (N, N * 34))
+    for i, a in enumerate(fr):
+        strip.paste(a, (0, i * N))
+    pal = strip.quantize(255, dither=Image.Dither.NONE)
+    fr = [up(a.quantize(palette=pal, dither=Image.Dither.NONE), 8) for a in fr]
+    fr[0].save('docs/logo.gif', save_all=True, append_images=fr[1:], duration=70, loop=0)

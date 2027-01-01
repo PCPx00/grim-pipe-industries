@@ -68,12 +68,52 @@ public final class InboundFluids implements IFluidHandler {
         if (allowed <= 0) {
             return 0;
         }
-        int filled = decision == Decision.VOID ? allowed
-                : FluidTransport.route(e.network(), e, resource.copyWithAmount(allowed), action);
-        if (action.execute()) {
-            e.spend(ResourceKind.FLUID, filled);
+        if (decision == Decision.VOID) {
+            if (action.execute()) {
+                e.spend(ResourceKind.FLUID, allowed);
+            }
+            return allowed;
         }
-        return filled;
+        FluidStack kept = e.holds(ResourceKind.FLUID) ? e.held().fluids.get(0) : FluidStack.EMPTY;
+        if (!kept.isEmpty() && !FluidStack.isSameFluidSameComponents(kept, resource)) {
+            return 0; // another fluid is still waiting to go out
+        }
+        int took = (int) e.push(ResourceKind.FLUID, allowed, action.simulate(), new Endpoint.Goods() {
+            @Override
+            public long held() {
+                return kept.getAmount();
+            }
+
+            @Override
+            public void setHeld(long amount) {
+                if (amount != kept.getAmount()) {
+                    var list = e.hold().fluids;
+                    list.remove(kept);
+                    if (amount > 0) {
+                        list.add(0, sized(amount));
+                    }
+                    e.heldChanged();
+                }
+            }
+
+            @Override
+            public long room(long amount) {
+                return FluidTransport.room(e.network(), e, sized(amount));
+            }
+
+            @Override
+            public long route(long amount) {
+                return FluidTransport.route(e.network(), e, sized(amount));
+            }
+
+            private FluidStack sized(long amount) {
+                return resource.copyWithAmount((int) Math.min(Integer.MAX_VALUE, amount));
+            }
+        });
+        if (action.execute()) {
+            e.spend(ResourceKind.FLUID, took);
+        }
+        return took;
     }
 
     @Override

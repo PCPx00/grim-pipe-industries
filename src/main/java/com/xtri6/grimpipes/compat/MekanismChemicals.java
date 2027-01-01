@@ -45,7 +45,133 @@ final class MekanismChemicals implements Chemicals.Bridge {
         if (e.chemicalCache == null) {
             e.chemicalCache = BlockCapabilityCache.create(CHEMICAL, e.level(), e.target(), e.side().getOpposite());
         }
-        return ((BlockCapabilityCache<IChemicalHandler, Direction>) e.chemicalCache).getCapability();
+        IChemicalHandler now = ((BlockCapabilityCache<IChemicalHandler, Direction>) e.chemicalCache).getCapability();
+        return now == null ? null : new Careful(now, e);
+    }
+
+    /** Skips a machine that throws instead of crashing, and never believes an impossible answer. */
+    private record Careful(IChemicalHandler in, Endpoint end) implements IChemicalHandler {
+        private <T> T call(T bad, java.util.function.Supplier<T> call) {
+            try {
+                T got = call.get();
+                return got == null ? bad : got;
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                end.fault(e);
+                return bad;
+            }
+        }
+
+        private static ChemicalStack left(ChemicalStack offered, ChemicalStack left) {
+            return left.getAmount() > offered.getAmount() ? offered : left;
+        }
+
+        private static ChemicalStack got(long asked, ChemicalStack got, Action action) {
+            return action.simulate() && got.getAmount() > asked ? got.copyWithAmount(asked) : got;
+        }
+
+        @Override
+        public int getChemicalTanks() {
+            return Math.max(0, call(0, in::getChemicalTanks));
+        }
+
+        @Override
+        public ChemicalStack getChemicalInTank(int tank) {
+            return call(ChemicalStack.EMPTY, () -> in.getChemicalInTank(tank));
+        }
+
+        @Override
+        public void setChemicalInTank(int tank, ChemicalStack stack) {
+        }
+
+        @Override
+        public long getChemicalTankCapacity(int tank) {
+            return call(0L, () -> in.getChemicalTankCapacity(tank));
+        }
+
+        @Override
+        public boolean isValid(int tank, ChemicalStack stack) {
+            return call(false, () -> in.isValid(tank, stack));
+        }
+
+        @Override
+        public ChemicalStack insertChemical(int tank, ChemicalStack stack, Action action) {
+            return left(stack, call(stack, () -> in.insertChemical(tank, stack.copy(), action)));
+        }
+
+        @Override
+        public ChemicalStack insertChemical(ChemicalStack stack, Action action) {
+            return left(stack, call(stack, () -> in.insertChemical(stack.copy(), action)));
+        }
+
+        @Override
+        public ChemicalStack extractChemical(int tank, long n, Action action) {
+            return got(n, call(ChemicalStack.EMPTY, () -> in.extractChemical(tank, n, action)), action);
+        }
+
+        @Override
+        public ChemicalStack extractChemical(long n, Action action) {
+            return got(n, call(ChemicalStack.EMPTY, () -> in.extractChemical(n, action)), action);
+        }
+
+        @Override
+        public ChemicalStack extractChemical(ChemicalStack want, Action action) {
+            return got(want.getAmount(), call(ChemicalStack.EMPTY, () -> in.extractChemical(want.copy(), action)), action);
+        }
+    }
+
+    // ---- Held chemicals ----
+
+    @Override
+    public net.minecraft.nbt.Tag save(Object stack, net.minecraft.core.HolderLookup.Provider registries) {
+        return ((ChemicalStack) stack).save(registries);
+    }
+
+    @Nullable
+    @Override
+    public Object load(net.minecraft.nbt.Tag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return ChemicalStack.parse(registries, tag).orElse(null);
+    }
+
+    private static void hold(Endpoint src, ChemicalStack stack) {
+        var list = src.hold().chemicals;
+        for (int i = 0; i < list.size(); i++) {
+            ChemicalStack in = (ChemicalStack) list.get(i);
+            if (in.is(stack.getChemical())) {
+                list.set(i, in.copyWithAmount(in.getAmount() + stack.getAmount()));
+                src.heldChanged();
+                return;
+            }
+        }
+        list.add(stack.copy());
+        src.heldChanged();
+    }
+
+    @Override
+    public void giveBack(Endpoint src) {
+        IChemicalHandler from = handler(src);
+        if (from == null) {
+            return;
+        }
+        src.held().chemicals.replaceAll(o -> from.insertChemical((ChemicalStack) o, Action.EXECUTE));
+        src.held().chemicals.removeIf(o -> ((ChemicalStack) o).isEmpty());
+        src.heldChanged();
+    }
+
+    private static long deliverHeld(PipeNetwork net, Endpoint src) {
+        var waiting = new java.util.ArrayList<>(src.held().chemicals);
+        src.held().chemicals.clear();
+        long moved = 0;
+        for (Object o : waiting) {
+            ChemicalStack stack = (ChemicalStack) o;
+            long m = send(net, src, null, stack);
+            moved += m;
+            if (m < stack.getAmount()) {
+                hold(src, stack.copyWithAmount(stack.getAmount() - m));
+            }
+        }
+        src.heldChanged();
+        src.advance();
+        return moved;
     }
 
     // ---- Filters ----
@@ -152,6 +278,9 @@ final class MekanismChemicals implements Chemicals.Bridge {
 
     @Override
     public long pull(PipeNetwork net, Endpoint src, long amount) {
+        if (src.holds(ResourceKind.CHEMICAL)) {
+            return deliverHeld(net, src);
+        }
         IChemicalHandler from = handler(src);
         if (from == null) {
             return 0;
@@ -159,7 +288,7 @@ final class MekanismChemicals implements Chemicals.Bridge {
         EndConfig rules = rules(src);
         long moved = 0;
         // Tank by tank, so a filter can pick one chemical out of several.
-        for (int t = 0; t < from.getChemicalTanks() && amount > 0; t++) {
+        for (int t = 0; t < from.getChemicalTanks() && amount > 0 && !src.holds(ResourceKind.CHEMICAL); t++) {
             ChemicalStack in = from.getChemicalInTank(t);
             if (in.isEmpty()) {
                 continue;
@@ -182,7 +311,8 @@ final class MekanismChemicals implements Chemicals.Bridge {
         return moved;
     }
 
-    private static long send(PipeNetwork net, Endpoint src, IChemicalHandler from, ChemicalStack available) {
+    /** Without {@code from}, the stack is already in hand and the caller keeps what isn't delivered. */
+    private static long send(PipeNetwork net, Endpoint src, @Nullable IChemicalHandler from, ChemicalStack available) {
         long remaining = available.getAmount();
         long moved = 0;
         int n = net.outputs().size();
@@ -203,18 +333,20 @@ final class MekanismChemicals implements Chemicals.Bridge {
             if (accepted <= 0) {
                 continue;
             }
-            ChemicalStack taken = from.extractChemical(available.copyWithAmount(accepted), Action.EXECUTE);
+            ChemicalStack taken = from == null ? available.copyWithAmount(accepted)
+                    : from.extractChemical(available.copyWithAmount(accepted), Action.EXECUTE);
             if (taken.isEmpty()) {
                 break;
             }
             ChemicalStack left = to.insertChemical(taken, Action.EXECUTE);
-            if (!left.isEmpty()) {
-                from.insertChemical(left, Action.EXECUTE);
-            }
             long done = taken.getAmount() - left.getAmount();
             dest.record(ResourceKind.CHEMICAL, done);
             moved += done;
             remaining -= done;
+            if (!left.isEmpty() && from != null) {
+                hold(src, left);
+                break;
+            }
         }
         return moved;
     }
@@ -279,30 +411,59 @@ final class MekanismChemicals implements Chemicals.Bridge {
         return true;
     }
 
-    static ChemicalStack route(PipeNetwork net, Endpoint from, ChemicalStack stack, Action action) {
+    /** Chemicals pushed into an Input end. Keeps offering until it's all gone or nobody takes more. */
+    static long route(PipeNetwork net, Endpoint from, ChemicalStack stack) {
         net.refreshOutputs();
-        int n = net.outputs().size();
-        ChemicalStack remaining = stack.copy();
-        for (int i = 0; i < n && !remaining.isEmpty(); i++) {
-            Endpoint dest = net.outputAt(0, i);
-            if (dest.sameTarget(from)) {
-                continue;
-            }
-            IChemicalHandler to = handler(dest);
-            if (to != null && accepts(dest, remaining)) {
-                long before = remaining.getAmount();
-                long offered = room(dest, to, remaining);
+        long total = 0;
+        long before = -1;
+        for (int round = 0; total < stack.getAmount() && total != before && net.mayRepeat(round); round++) {
+            before = total;
+            for (int i = 0; i < net.outputs().size() && total < stack.getAmount(); i++) {
+                Endpoint dest = net.outputAt(0, i);
+                IChemicalHandler to = dest.sameTarget(from) ? null : handler(dest);
+                if (to == null || !accepts(dest, stack)) {
+                    continue;
+                }
+                long offered = room(dest, to, stack.copyWithAmount(stack.getAmount() - total));
                 if (offered <= 0) {
                     continue;
                 }
-                long back = to.insertChemical(remaining.copyWithAmount(offered), action).getAmount();
-                remaining = remaining.copyWithAmount(before - offered + back);
-                if (action.execute()) {
-                    dest.record(ResourceKind.CHEMICAL, before - remaining.getAmount());
-                }
+                long done = offered - to.insertChemical(stack.copyWithAmount(offered), Action.EXECUTE).getAmount();
+                dest.record(ResourceKind.CHEMICAL, done);
+                total += done;
             }
         }
-        return remaining;
+        return total;
+    }
+
+    /** How much would fit this tick. A tank that takes some of it is counted for repeat calls too. */
+    static long fits(PipeNetwork net, Endpoint from, ChemicalStack stack) {
+        net.refreshOutputs();
+        long total = 0;
+        for (int i = 0; i < net.outputs().size() && total < stack.getAmount(); i++) {
+            Endpoint dest = net.outputAt(0, i);
+            IChemicalHandler to = dest.sameTarget(from) ? null : handler(dest);
+            if (to == null || !accepts(dest, stack)) {
+                continue;
+            }
+            long ask = room(dest, to, stack.copyWithAmount(stack.getAmount() - total));
+            if (ask <= 0) {
+                continue;
+            }
+            long takes = ask - to.insertChemical(stack.copyWithAmount(ask), Action.SIMULATE).getAmount();
+            if (takes > 0 && takes < ask) {
+                long space = 0;
+                for (int t = 0; t < to.getChemicalTanks(); t++) {
+                    ChemicalStack in = to.getChemicalInTank(t);
+                    if (to.isValid(t, stack) && (in.isEmpty() || in.is(stack.getChemical()))) {
+                        space = Math.max(space, to.getChemicalTankCapacity(t) - in.getAmount());
+                    }
+                }
+                takes = Math.max(takes, Math.min(Math.min(ask, space), takes * PipeNetwork.MAX_ROUNDS));
+            }
+            total += takes;
+        }
+        return total;
     }
 
     @Override
@@ -375,8 +536,40 @@ final class MekanismChemicals implements Chemicals.Bridge {
             if (allowed <= 0) {
                 return stack;
             }
-            ChemicalStack rest = decision == Decision.VOID ? ChemicalStack.EMPTY : route(e.network(), e, stack.copyWithAmount(allowed), action);
-            long moved = allowed - rest.getAmount();
+            long moved = allowed;
+            if (decision != Decision.VOID) {
+                ChemicalStack kept = e.holds(ResourceKind.CHEMICAL) ? (ChemicalStack) e.held().chemicals.get(0) : ChemicalStack.EMPTY;
+                if (!kept.isEmpty() && !kept.is(stack.getChemical())) {
+                    return stack; // another chemical is still waiting to go out
+                }
+                moved = e.push(ResourceKind.CHEMICAL, allowed, action.simulate(), new Endpoint.Goods() {
+                    @Override
+                    public long held() {
+                        return kept.getAmount();
+                    }
+
+                    @Override
+                    public void setHeld(long amount) {
+                        if (amount != kept.getAmount()) {
+                            e.hold().chemicals.remove(kept);
+                            if (amount > 0) {
+                                e.hold().chemicals.add(0, stack.copyWithAmount(amount));
+                            }
+                            e.heldChanged();
+                        }
+                    }
+
+                    @Override
+                    public long room(long amount) {
+                        return fits(e.network(), e, stack.copyWithAmount(amount));
+                    }
+
+                    @Override
+                    public long route(long amount) {
+                        return MekanismChemicals.route(e.network(), e, stack.copyWithAmount(amount));
+                    }
+                });
+            }
             if (action.execute()) {
                 used += moved;
                 e.record(ResourceKind.CHEMICAL, moved);

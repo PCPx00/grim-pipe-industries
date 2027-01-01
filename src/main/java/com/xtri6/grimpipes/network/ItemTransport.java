@@ -12,7 +12,6 @@ import com.xtri6.grimpipes.pipe.ResourceKind;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenCustomHashMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackLinkedSet;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -26,6 +25,9 @@ final class ItemTransport {
 
     /** Pulls up to {@code budget} items from an Input end. Returns how many moved. */
     static int pull(PipeNetwork net, Endpoint src, int budget) {
+        if (src.holds(ResourceKind.ITEM)) {
+            return deliverHeld(net, src);
+        }
         IItemHandler from = src.items();
         if (from == null) {
             return 0;
@@ -43,7 +45,7 @@ final class ItemTransport {
         int start = Math.floorMod(src.slotCursor, slots);
         int reserve = src.reserve();
         Object2LongOpenCustomHashMap<ItemStack> spare = reserve > 0 ? spare(from, slots, reserve) : null;
-        for (int i = 0; i < slots && budget > 0; i++) {
+        for (int i = 0; i < slots && budget > 0 && !src.holds(ResourceKind.ITEM); i++) {
             int slot = (start + i) % slots;
             ItemStack peek = from.extractItem(slot, budget, true);
             if (peek.isEmpty()) {
@@ -97,6 +99,22 @@ final class ItemTransport {
         return out;
     }
 
+    /** What couldn't be delivered earlier goes first. It already passed this end's filter. */
+    private static int deliverHeld(PipeNetwork net, Endpoint src) {
+        List<ItemStack> held = src.held().items;
+        IItemHandler from = new Guarded.HeldItems(held);
+        int moved = 0;
+        for (int s = 0; s < held.size(); s++) {
+            int n = held.get(s).getCount();
+            if (n > 0) {
+                moved += moveFromSlot(net, src, from, s, n);
+            }
+        }
+        src.heldChanged();
+        src.advance();
+        return moved;
+    }
+
     private static int moveFromSlot(PipeNetwork net, Endpoint src, IItemHandler from, int slot, int budget) {
         List<Endpoint> outs = net.outputs();
         int n = outs.size();
@@ -135,25 +153,31 @@ final class ItemTransport {
             }
             ItemStack left = ItemHandlerHelper.insertItem(to, real, false);
             int done = real.getCount() - left.getCount();
-            if (!left.isEmpty()) {
-                giveBack(net, src, from, slot, left);
-            }
             dest.record(ResourceKind.ITEM, done);
             moved += done;
             budget -= done;
+            if (!left.isEmpty()) {
+                // The machine took less than it said. Keep the rest in hand and offer it around again.
+                if (from instanceof Guarded.HeldItems) {
+                    from.insertItem(slot, left, false);
+                } else {
+                    src.hold().add(left);
+                    src.heldChanged();
+                    break;
+                }
+            }
         }
         return moved;
     }
 
-    /** A destination lied during simulation: put the rest back, or drop it rather than delete it. */
-    private static void giveBack(PipeNetwork net, Endpoint src, IItemHandler from, int slot, ItemStack left) {
-        left = from.insertItem(slot, left, false);
-        if (!left.isEmpty()) {
-            left = ItemHandlerHelper.insertItem(from, left, false);
+    /** At the end of a tick: offers what's still held back to where it came from. */
+    static void giveBack(Endpoint src) {
+        IItemHandler from = src.items();
+        if (from == null) {
+            return;
         }
-        if (!left.isEmpty()) {
-            Block.popResource(net.level(), src.pipe().getBlockPos(), left);
-        }
+        src.held().items.replaceAll(stack -> ItemHandlerHelper.insertItem(from, stack, false));
+        src.heldChanged();
     }
 
     /**
@@ -169,7 +193,19 @@ final class ItemTransport {
         }
         int cursor = net.pushCursor[ResourceKind.ITEM.ordinal()];
         ItemStack remaining = stack.copy();
-        for (int i = 0; i < n && !remaining.isEmpty(); i++) {
+        int before = -1;
+        for (int round = 0; !remaining.isEmpty() && remaining.getCount() != before && round < (simulate ? 1 : 64); round++) {
+            before = remaining.getCount();
+            remaining = offer(net, from, outs, cursor, remaining, simulate);
+        }
+        if (!simulate) {
+            net.pushCursor[ResourceKind.ITEM.ordinal()] = cursor + 1;
+        }
+        return remaining;
+    }
+
+    private static ItemStack offer(PipeNetwork net, @Nullable Endpoint from, List<Endpoint> outs, int cursor, ItemStack remaining, boolean simulate) {
+        for (int i = 0; i < outs.size() && !remaining.isEmpty(); i++) {
             Endpoint dest = net.outputAt(cursor, i);
             if (from != null && dest.sameTarget(from)) {
                 continue;
@@ -188,9 +224,6 @@ final class ItemTransport {
                 }
                 remaining = remaining.copyWithCount(remaining.getCount() - done);
             }
-        }
-        if (!simulate) {
-            net.pushCursor[ResourceKind.ITEM.ordinal()] = cursor + 1;
         }
         return remaining;
     }

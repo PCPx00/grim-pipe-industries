@@ -26,7 +26,7 @@ final class EnergyTransport {
         if (amount <= 0) {
             return 0;
         }
-        int moved = distribute(net, src, amount, held > 0 ? null : from);
+        int moved = distribute(net, src, amount, held > 0 ? null : from, true);
         src.advance();
         return moved;
     }
@@ -35,8 +35,7 @@ final class EnergyTransport {
      * Sends up to {@code amount} FE to outputs. When {@code source} is given, energy is extracted from it
      * as it is delivered; when null (held power, or energy pushed into the pipe) it is simply delivered.
      */
-    static int distribute(PipeNetwork net, @Nullable Endpoint src, int amount, @Nullable IEnergyStorage source) {
-        boolean pulling = src != null && (source != null || src.heldEnergy() > 0);
+    private static int distribute(PipeNetwork net, Endpoint src, int amount, @Nullable IEnergyStorage source, boolean pulling) {
         int hand = source == null && pulling ? src.heldEnergy() : 0;
         int remaining = amount;
         int moved = 0;
@@ -85,21 +84,25 @@ final class EnergyTransport {
             }
         }
         if (pulling) {
-            // Some machines say yes to everything and then take less. Hand the rest back, or keep it for next time.
-            if (hand > 0 && source != null && source.canReceive()) {
-                hand -= source.receiveEnergy(hand, false);
-            }
-            src.holdEnergy(hand);
+            src.holdEnergy(hand); // some machines say yes to everything and then take less
         }
         return moved;
+    }
+
+    /** At the end of a tick: offers what's still held back to where it came from. */
+    static void giveBack(Endpoint src) {
+        IEnergyStorage from = src.energy();
+        if (from != null && from.canReceive()) {
+            src.holdEnergy(src.heldEnergy() - from.receiveEnergy(src.heldEnergy(), false));
+        }
     }
 
     /** Power pushed into an Input end. Keeps offering until it's all gone or nobody takes more. */
     static int route(PipeNetwork net, Endpoint from, int amount) {
         net.refreshOutputs();
         int moved = 0;
-        for (int round = 0; round < PipeNetwork.MAX_ROUNDS && moved < amount && !net.outputs().isEmpty(); round++) {
-            int m = distribute(net, from, amount - moved, null);
+        for (int round = 0; moved < amount && !net.outputs().isEmpty() && net.mayRepeat(round); round++) {
+            int m = distribute(net, from, amount - moved, null, false);
             if (m <= 0) {
                 break;
             }
@@ -109,10 +112,10 @@ final class EnergyTransport {
     }
 
     /**
-     * How much of {@code amount} the outputs would take this tick. Machines only answer for a single call, so with
-     * {@code stretch} a machine that takes some of it is counted for as many calls as it has room for.
+     * How much of {@code amount} the outputs would take this tick. Machines only answer for a single call, so one
+     * that takes some of it is counted for as many calls as it has room for.
      */
-    static int room(PipeNetwork net, Endpoint from, int amount, boolean stretch) {
+    static int room(PipeNetwork net, Endpoint from, int amount) {
         net.refreshOutputs();
         long total = 0;
         int n = net.outputs().size();
@@ -127,7 +130,7 @@ final class EnergyTransport {
             }
             long ask = amount - total;
             long takes = Math.max(0, Math.min(ask, to.receiveEnergy((int) ask, true)));
-            if (stretch && takes > 0 && takes < ask) {
+            if (takes > 0 && takes < ask) {
                 long space = (long) to.getMaxEnergyStored() - to.getEnergyStored();
                 takes = Math.max(takes, Math.min(Math.min(ask, space), takes * PipeNetwork.MAX_ROUNDS));
             }

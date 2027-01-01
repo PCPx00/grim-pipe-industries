@@ -206,7 +206,12 @@ public final class NetworkManager {
                 moved.clear();
             }
             // Copy so a transfer that changes the world (and invalidates a network) can't break iteration.
-            for (PipeNetwork net : new ArrayList<>(networks)) {
+            rounds = ROUNDS_PER_TICK;
+            ArrayList<PipeNetwork> order = new ArrayList<>(networks);
+            if (order.size() > 1) {
+                java.util.Collections.rotate(order, (int) (time % order.size())); // nobody is always last in line
+            }
+            for (PipeNetwork net : order) {
                 if (!net.isDestroyed()) {
                     net.tick(time);
                 }
@@ -216,6 +221,14 @@ public final class NetworkManager {
             profiledNanos += System.nanoTime() - start;
             profiledTicks++;
         }
+    }
+
+    /** Extra asks all ends of this level share each tick, so slow machines can't eat the whole tick between them. */
+    private static final int ROUNDS_PER_TICK = 8192;
+    private int rounds = ROUNDS_PER_TICK;
+
+    boolean takeRound() {
+        return rounds-- > 0;
     }
 
     private void processQueues() {

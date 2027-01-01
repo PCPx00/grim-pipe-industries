@@ -204,13 +204,52 @@ public final class PipeNetwork {
                     case ENERGY -> src.tier().energyPerTick();
                     case CHEMICAL -> src.tier().chemicalPerTick();
                 };
-                src.finish(kind, time, fill(src, kind, rate), kind == ResourceKind.ITEM ? src.tier().itemInterval() : 1);
+                int interval = kind == ResourceKind.ITEM ? src.tier().itemInterval() : 1;
+                if (!enter(kind)) {
+                    continue;
+                }
+                long moved = 0;
+                try {
+                    moved = kind == ResourceKind.FLUID ? fillFluid(src, rate) : fill(src, kind, rate);
+                } catch (RuntimeException | LinkageError | StackOverflowError e) {
+                    src.fault(e); // a broken machine must not take the server down with it
+                } finally {
+                    leave(kind);
+                }
+                src.finish(kind, time, moved, interval);
             }
         }
     }
 
-    /** Most times one end asks again in a tick, so a machine that only moves crumbs can't hold up the server. */
-    static final int MAX_ROUNDS = 256;
+    // ---- Pipes feeding pipes ----
+
+    /** Kinds this network is moving at this moment. A relay that hands things straight back would go round forever. */
+    private int busy;
+
+    public boolean enter(ResourceKind kind) {
+        int bit = 1 << kind.ordinal();
+        if ((busy & bit) != 0) {
+            return false;
+        }
+        busy |= bit;
+        return true;
+    }
+
+    public void leave(ResourceKind kind) {
+        busy &= ~(1 << kind.ordinal());
+    }
+
+    /** Answer of a pull that got something ready but delivered nothing yet. */
+    static final int PROGRESS = -1;
+    /** Most times one end asks again in a tick. */
+    public static final int MAX_ROUNDS = 4096;
+    /** Repeats every end may always do, even when the level's share for this tick is used up. */
+    private static final int FREE_ROUNDS = 16;
+
+    /** Whether an end may ask its machines once more this tick. */
+    public boolean mayRepeat(int round) {
+        return round < FREE_ROUNDS || (round < MAX_ROUNDS && manager.takeRound());
+    }
 
     /**
      * Many machines only hand out or take a set amount each time they are asked (a stack, a bucket, 10k FE), so this
@@ -218,19 +257,61 @@ public final class PipeNetwork {
      */
     private long fill(Endpoint src, ResourceKind kind, long rate) {
         long moved = 0;
-        for (int round = 0; round < MAX_ROUNDS && moved < rate; round++) {
-            long left = rate - moved;
-            long m = switch (kind) {
-                case ITEM -> ItemTransport.pull(this, src, (int) left);
-                case FLUID -> FluidTransport.pull(this, src, left);
-                case ENERGY -> EnergyTransport.pull(this, src, left);
-                case CHEMICAL -> Chemicals.bridge() == null ? 0 : Chemicals.bridge().pull(this, src, left);
-            };
-            if (m <= 0) {
-                break;
+        int misses = 0;
+        for (int round = 0; moved < rate && !destroyed && mayRepeat(round); round++) {
+            long m = pull(src, kind, rate - moved);
+            if (m > 0) {
+                moved += m;
+            } else if (m != PROGRESS && (moved == 0 || ++misses > 1)) {
+                break; // nothing left, or nobody takes more
             }
-            moved += m;
         }
+        if (src.holds(kind)) {
+            switch (kind) {
+                case ITEM -> ItemTransport.giveBack(src);
+                case FLUID -> FluidTransport.giveBack(src);
+                case ENERGY -> EnergyTransport.giveBack(src);
+                case CHEMICAL -> Chemicals.bridge().giveBack(src);
+            }
+        }
+        return moved;
+    }
+
+    private long pull(Endpoint src, ResourceKind kind, long amount) {
+        return switch (kind) {
+            case ITEM -> ItemTransport.pull(this, src, (int) Math.min(Integer.MAX_VALUE, amount));
+            case FLUID -> FluidTransport.pull(this, src, amount);
+            case ENERGY -> EnergyTransport.pull(this, src, amount);
+            case CHEMICAL -> Chemicals.bridge() == null ? 0 : Chemicals.bridge().pull(this, src, amount);
+        };
+    }
+
+    /** Fluids may run up to a bucket ahead, for tanks that only deal in whole buckets; later ticks make up for it. */
+    private long fillFluid(Endpoint src, long rate) {
+        if (src.heldWasPushed) {
+            // Counted against the rate when it was pushed in, so it goes out on the house.
+            long out = 0;
+            for (int round = 0; src.holds(ResourceKind.FLUID) && mayRepeat(round); round++) {
+                long m = pull(src, ResourceKind.FLUID, rate); // only ever hands out what's held
+                if (m <= 0) {
+                    break;
+                }
+                out += m;
+            }
+            src.heldWasPushed = src.holds(ResourceKind.FLUID);
+            return out;
+        }
+        long budget = rate - src.fluidDebt;
+        if (budget <= 0) {
+            src.fluidDebt -= rate;
+            return 1; // not idle, just paying back
+        }
+        long moved = fill(src, ResourceKind.FLUID, budget);
+        long left = budget - moved;
+        if (left > 0 && left < Endpoint.BUCKET && !destroyed) {
+            moved += fill(src, ResourceKind.FLUID, Endpoint.BUCKET);
+        }
+        src.fluidDebt = Math.max(0, moved - budget);
         return moved;
     }
 

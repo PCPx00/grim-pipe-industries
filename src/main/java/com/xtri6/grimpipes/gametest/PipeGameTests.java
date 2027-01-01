@@ -368,6 +368,282 @@ public final class PipeGameTests {
         });
     }
 
+    private record OddLine(com.xtri6.grimpipes.pipe.ResourceKind kind, PipeTier tier, PipeBlockEntity pipe, PipeType type,
+                           OddMachine from, OddMachine to, double expect, double most, long[] start) {
+        long held() {
+            var h = pipe.held(type.ordinal(), Direction.WEST);
+            if (h == null) {
+                return 0;
+            }
+            return switch (kind) {
+                case ENERGY -> h.energy;
+                case FLUID -> h.fluids.stream().mapToLong(f -> f.getAmount()).sum();
+                case CHEMICAL -> TestChemicals.amount(h.chemicals);
+                default -> h.items.stream().mapToLong(ItemStack::getCount).sum();
+            };
+        }
+    }
+
+    private static long pick(java.util.Random r, long... of) {
+        return of[r.nextInt(of.length)];
+    }
+
+    /** One random pair of machines with a pipe between them, and how fast that should run per tick. */
+    private static OddLine oddLine(GameTestHelper h, BlockPos at, long seed) {
+        var r = new java.util.Random(seed);
+        var kinds = com.xtri6.grimpipes.pipe.ResourceKind.values();
+        var kind = kinds[r.nextInt(net.neoforged.fml.ModList.get().isLoaded("mekanism") ? 4 : 3)]; // items, fluids, energy, chemicals
+        PipeTier tier = PipeTier.VALUES[r.nextInt(PipeTier.VALUES.length)];
+        double rate = switch (kind) {
+            case ITEM -> tier.itemsPerOperation() / (double) tier.itemInterval();
+            case FLUID -> tier.fluidPerTick();
+            case CHEMICAL -> tier.chemicalPerTick();
+            default -> tier.energyPerTick();
+        };
+        long big = switch (kind) {
+            case ITEM -> tier.itemsPerOperation();
+            case FLUID -> Math.max(1000, tier.fluidPerTick());
+            case CHEMICAL -> tier.chemicalPerTick();
+            default -> tier.energyPerTick();
+        };
+        OddMachine a = new OddMachine(kind, true, seed * 31 + 1);
+        OddMachine b = new OddMachine(kind, false, seed * 31 + 2);
+        for (OddMachine m : new OddMachine[]{a, b}) {
+            m.flow = Math.max(1, (long) (rate * pick(r, 1, 5, 10, 20, 40) / 10.0));
+            m.cap = Math.max(big * 2, m.flow * 2) * pick(r, 1, 1, 10);
+            if (r.nextInt(2) == 0) {
+                m.perCall = Math.max(1, big / pick(r, 1, 3, 10, 40));
+            }
+            if (r.nextInt(4) == 0) {
+                m.perTick = Math.max(1, (long) (big / (double) pick(r, 1, 2, 5)));
+            }
+            m.lies = r.nextInt(5) == 0;
+            m.nonsense = r.nextInt(6) == 0;
+            m.throwsEvery = r.nextInt(8) == 0 ? 50 : 0;
+            if (kind == com.xtri6.grimpipes.pipe.ResourceKind.FLUID && r.nextInt(4) == 0) {
+                m.unit = 1000;
+                m.perCall = Math.max(1000, m.perCall);
+                m.perTick = Math.max(1000, m.perTick);
+                m.cap = Math.max(4000, m.cap);
+            }
+            m.have = m.source ? m.cap : 0;
+        }
+        if (b.unit > 1) {
+            a.perCall = Math.max(1000, a.perCall); // a tank that gives less than a bucket can never fill a bucket-only one
+            a.perTick = Math.max(1000, a.perTick);
+            a.cap = Math.max(4000, a.cap);
+        }
+        for (OddMachine m : new OddMachine[]{a, b}) {
+            if (m.unit > 1 && m.perTick < Long.MAX_VALUE) {
+                m.perTick -= m.perTick % m.unit; // whole buckets only, so that's all it can do in a tick
+            }
+        }
+        a.refunds = r.nextInt(2) == 0;
+        a.bluntDrain = r.nextInt(5) == 0;
+        if (r.nextInt(3) == 0) {
+            a.pushes = kind == com.xtri6.grimpipes.pipe.ResourceKind.ITEM ? 1 : 1 + r.nextInt(2);
+            a.both = r.nextInt(3) == 0;
+        }
+        OddMachine.AT.put(at, a);
+        OddMachine.AT.put(at.east(2), b);
+        var level = h.getLevel();
+        level.setBlockAndUpdate(at, Blocks.PURPUR_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(at.east(2), Blocks.PURPUR_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(at.east(), Registration.PIPE.get().defaultBlockState());
+        PipeType type = r.nextInt(3) == 0 ? PipeType.OMNI : switch (kind) {
+            case ITEM -> PipeType.ITEM;
+            case FLUID -> PipeType.FLUID;
+            case CHEMICAL -> PipeType.CHEMICAL;
+            default -> PipeType.ENERGY;
+        };
+        PipeBlockEntity p = (PipeBlockEntity) level.getBlockEntity(at.east());
+        p.addType(type);
+        p.setMode(type.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        if (tier != PipeTier.HOLLOW) {
+            card(p, type, Direction.WEST, tier);
+        }
+        double expect = Math.min(rate, Math.min(Math.min(a.flow, a.perTick), Math.min(b.flow, b.perTick)));
+        if (kind == com.xtri6.grimpipes.pipe.ResourceKind.ITEM) {
+            // The limits above are per tick, but an end only works every few ticks.
+            int t = tier.itemInterval();
+            expect = Math.min(rate, Math.min(Math.min(a.flow, a.perTick / (double) t), Math.min(b.flow, b.perTick / (double) t)));
+            expect = Math.min(expect, Math.min(a.cap, b.cap) / (double) t);
+        }
+        if (a.throwsEvery > 0 || b.throwsEvery > 0) {
+            expect = 0; // skipped for ten seconds at a time; it only has to survive
+        }
+        if (a.pushes > 0 && a.unit > 1) {
+            expect *= 0.6; // can only push a whole bucket at a time, so it waits now and then
+        }
+        if (a.nonsense || b.nonsense) {
+            expect /= 5; // every fourth answer is garbage, so some ticks are wasted whatever the pipe does
+        }
+        return new OddLine(kind, tier, p, type, a, b, expect, a.both ? rate * 2 : rate, new long[1]);
+    }
+
+    private static void push(GameTestHelper h, OddLine l, BlockPos pipe) {
+        OddMachine a = l.from();
+        var level = h.getLevel();
+        long give = Math.min(a.have, a.perTick);
+        give -= give % a.unit;
+        if (give <= 0) {
+            return;
+        }
+        int n = (int) Math.min(Integer.MAX_VALUE, give);
+        long gone = 0;
+        switch (l.kind()) {
+            case ENERGY -> {
+                var in = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pipe, Direction.WEST);
+                if (in != null) {
+                    int ok = in.receiveEnergy(n, true);
+                    int took = ok <= 0 ? 0 : in.receiveEnergy(ok, false);
+                    gone = a.pushes == 2 ? ok : took;
+                }
+            }
+            case FLUID -> {
+                var in = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pipe, Direction.WEST);
+                if (in != null) {
+                    var water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, n);
+                    var exec = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+                    int ok = in.fill(water, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+                    ok -= (int) (ok % a.unit);
+                    int took = ok <= 0 ? 0 : in.fill(water.copyWithAmount(ok), exec);
+                    gone = a.pushes == 2 ? ok : took;
+                }
+            }
+            case CHEMICAL -> {
+                long[] done = TestChemicals.push(level, pipe, n);
+                gone = a.pushes == 2 ? done[0] : done[1];
+            }
+            default -> {
+                var in = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, pipe, Direction.WEST);
+                while (in != null && gone < n) {
+                    int c = (int) Math.min(64, n - gone);
+                    int took = c - in.insertItem(0, new ItemStack(Items.COBBLESTONE, c), false).getCount();
+                    gone += took;
+                    if (took < c) {
+                        break;
+                    }
+                }
+            }
+        }
+        a.have -= gone;
+        a.total += gone;
+    }
+
+    private static void oddMachines(GameTestHelper h, int batch) {
+        // ODD_SEED=12345 ./gradlew runGameTestServer tries a fresh set of machines
+        long seed = Long.parseLong(System.getenv().getOrDefault("ODD_SEED", "0"));
+        java.util.List<OddLine> lines = new java.util.ArrayList<>();
+        BlockPos base = h.absolutePos(BlockPos.ZERO).above(60 + batch * 30);
+        for (int i = 0; i < 60; i++) {
+            lines.add(oddLine(h, base.offset(0, (i / 4) * 2, (i % 4) * 2), batch * 1000L + i + seed));
+        }
+        h.onEachTick(() -> {
+            for (OddLine l : lines) {
+                l.from().tick(h.getTick());
+                l.to().tick(h.getTick());
+                if (l.from().pushes > 0) {
+                    push(h, l, l.pipe().getBlockPos());
+                }
+            }
+        });
+        int warm = 60;
+        int measure = 400;
+        h.runAfterDelay(warm, () -> lines.forEach(l -> l.start()[0] = l.to().total));
+        h.runAfterDelay(warm + measure, () -> {
+            StringBuilder bad = new StringBuilder();
+            int n = 0;
+            for (OddLine l : lines) {
+                long missing = l.from().total - l.to().total - l.held();
+                double speed = (l.to().total - l.start()[0]) / (double) measure;
+                boolean slow = speed < l.expect() * 0.9 - 0.01;
+                boolean fast = speed > l.most() * 1.1 + 5;
+                if (missing != 0 || slow || fast) {
+                    n++;
+                    bad.append("\n  ").append(missing != 0 ? "MISSING " + missing : fast ? "FAST" : "SLOW").append(' ').append(l.kind()).append(' ').append(l.tier())
+                            .append(" got ").append(String.format("%.1f", speed)).append(" of ").append(String.format("%.1f", l.expect()))
+                            .append(" held ").append(l.held()).append("  ").append(l.from()).append("  ").append(l.to());
+                }
+                h.getLevel().setBlockAndUpdate(l.pipe().getBlockPos(), Blocks.AIR.defaultBlockState());
+            }
+            GrimPipes.LOGGER.info("[odd] batch {}: {} of {} lines wrong{}", batch, n, lines.size(), bad);
+            h.assertTrue(n == 0, n + " odd machines went wrong, see log");
+            h.succeed();
+        });
+    }
+
+    /** Sixty random pairs of machines with bad habits each: nothing may go missing and nothing may be needlessly slow. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "odd1")
+    public static void oddMachines1(GameTestHelper h) {
+        oddMachines(h, 1);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "odd2")
+    public static void oddMachines2(GameTestHelper h) {
+        oddMachines(h, 2);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "odd3")
+    public static void oddMachines3(GameTestHelper h) {
+        oddMachines(h, 3);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "odd4")
+    public static void oddMachines4(GameTestHelper h) {
+        oddMachines(h, 4);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "odd5")
+    public static void oddMachines5(GameTestHelper h) {
+        oddMachines(h, 5);
+    }
+
+    /** Two lines feeding each other through blocks that pass power on at once must not go round forever. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void pipesInACircleDontCrash(GameTestHelper h) {
+        PipeBlockEntity one = pipe(h, 1, 1, 0, PipeType.ENERGY);
+        h.setBlock(2, 1, 0, Blocks.TARGET);
+        PipeBlockEntity two = pipe(h, 3, 1, 0, PipeType.ENERGY);
+        pipe(h, 3, 1, 1, PipeType.ENERGY);
+        pipe(h, 3, 1, 2, PipeType.ENERGY);
+        pipe(h, 2, 1, 2, PipeType.ENERGY);
+        h.setBlock(1, 1, 2, Blocks.TARGET);
+        pipe(h, 0, 1, 2, PipeType.ENERGY);
+        pipe(h, 0, 1, 1, PipeType.ENERGY);
+        pipe(h, 0, 1, 0, PipeType.ENERGY);
+        two.setMode(PipeType.ENERGY.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        ((PipeBlockEntity) h.getBlockEntity(new BlockPos(0, 1, 2))).setMode(PipeType.ENERGY.ordinal(), Direction.EAST, ConnectionMode.INPUT);
+        h.setBlock(1, 2, 0, Blocks.COPPER_BLOCK);
+        one.setMode(PipeType.ENERGY.ordinal(), Direction.UP, ConnectionMode.INPUT);
+        h.runAfterDelay(40, () -> {
+            int left = TestCaps.ENERGY.get(h.absolutePos(new BlockPos(1, 2, 0))).getEnergyStored();
+            h.assertTrue(left == 100_000, "power vanished into the circle: " + left);
+            h.succeed();
+        });
+    }
+
+    /** What an end is holding survives a save and comes back as drops. */
+    @GameTest(template = "empty")
+    public static void heldThingsAreSaved(GameTestHelper h) {
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.OMNI);
+        int t = PipeType.OMNI.ordinal();
+        var held = p.holdAt(t, Direction.WEST);
+        held.energy = 123_456;
+        held.add(new ItemStack(Items.DIAMOND, 150));
+        held.add(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 7_500));
+        var tag = p.saveWithFullMetadata(h.getLevel().registryAccess());
+        p.loadWithComponents(tag, h.getLevel().registryAccess());
+        var back = p.held(t, Direction.WEST);
+        h.assertTrue(back != null && back != held, "nothing was loaded");
+        h.assertTrue(back.energy == 123_456, "energy " + back.energy);
+        h.assertTrue(back.items.stream().mapToInt(ItemStack::getCount).sum() == 150, "items " + back.items);
+        h.assertTrue(back.fluids.size() == 1 && back.fluids.get(0).getAmount() == 7_500, "fluids " + back.fluids);
+        int drops = p.contentsAsItems().stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+        h.assertTrue(drops == 150, "dropped " + drops);
+        h.succeed();
+    }
+
     /** One big slot that gives a stack at a time (a drawer or bin) still feeds a Soulforged end at full speed. */
     @GameTest(template = "empty", timeoutTicks = 30)
     public static void itemsReachTheirRateFromOneSlot(GameTestHelper h) {

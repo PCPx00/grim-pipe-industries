@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.9 — Works with odd machines
+
+**Fixed**
+- Pipes cope with machines that don't play by the rules: ones with a hidden limit per tick, ones that only take whole buckets, ones that say yes and then take less, and ones that give a wrong answer. This goes for items, fluids, energy and chemicals.
+- Anything a machine turns down halfway stays in the pipe and goes out next. It's saved with the world. Held items drop if you break the pipe.
+- Power a pipe was holding is no longer lost when the world reloads.
+- A machine that throws an error can't crash the game through a pipe. The pipe skips it for 10 seconds, writes its name in the log and tries again.
+- Pipe lines that feed each other in a circle through other blocks can't lock up the game.
+
 ## 1.7.8 — Full speed
 
 **Fixed**

@@ -63,7 +63,17 @@ public final class InboundItems implements IItemHandler {
         }
         int allowed = (int) Math.min(stack.getCount(), left);
         ItemStack offer = stack.copyWithCount(allowed);
-        ItemStack rest = decision == Decision.VOID ? ItemStack.EMPTY : ItemTransport.route(e.network(), e, offer, simulate);
+        ItemStack rest = ItemStack.EMPTY;
+        if (decision != Decision.VOID) {
+            if (e.holds(ResourceKind.ITEM) || !e.network().enter(ResourceKind.ITEM)) {
+                return stack; // still passing on what came before, or this is our own stack coming back round
+            }
+            try {
+                rest = ItemTransport.route(e.network(), e, offer, simulate);
+            } finally {
+                e.network().leave(ResourceKind.ITEM);
+            }
+        }
         int moved = allowed - rest.getCount();
         if (!simulate) {
             e.spend(ResourceKind.ITEM, moved);

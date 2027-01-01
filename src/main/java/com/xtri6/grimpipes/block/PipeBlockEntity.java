@@ -77,24 +77,49 @@ public class PipeBlockEntity extends BlockEntity {
         super(Registration.PIPE_ENTITY.get(), pos, state);
     }
 
-    /** Power taken from a source that no machine took in the end, per slot. Null while there is none. */
+    /** What each end took and couldn't deliver, per slot. Null while there is nothing, which is nearly always. */
     @Nullable
-    private int[] heldEnergy;
+    private HeldGoods[] held;
+
+    @Nullable
+    public HeldGoods held(int type, Direction dir) {
+        return held == null ? null : held[slot(type, dir)];
+    }
+
+    public HeldGoods holdAt(int type, Direction dir) {
+        if (held == null) {
+            held = new HeldGoods[SLOTS];
+        }
+        int i = slot(type, dir);
+        if (held[i] == null) {
+            held[i] = new HeldGoods();
+        }
+        return held[i];
+    }
+
+    /** Call after changing what an end holds. */
+    public void heldChanged(int type, Direction dir) {
+        int i = slot(type, dir);
+        if (held != null && held[i] != null) {
+            held[i].tidy();
+            if (held[i].isEmpty()) {
+                held[i] = null;
+            }
+        }
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
 
     public int heldEnergy(int type, Direction dir) {
-        return heldEnergy == null ? 0 : heldEnergy[slot(type, dir)];
+        HeldGoods h = held(type, dir);
+        return h == null ? 0 : h.energy;
     }
 
     public void holdEnergy(int type, Direction dir, int amount) {
-        if (amount == heldEnergy(type, dir)) {
-            return;
-        }
-        if (heldEnergy == null) {
-            heldEnergy = new int[SLOTS];
-        }
-        heldEnergy[slot(type, dir)] = amount;
-        if (level != null) {
-            level.blockEntityChanged(worldPosition);
+        if (amount != heldEnergy(type, dir)) {
+            holdAt(type, dir).energy = amount;
+            heldChanged(type, dir);
         }
     }
 
@@ -323,6 +348,10 @@ public class PipeBlockEntity extends BlockEntity {
                 }
                 ends[i] = null;
             }
+            if (held != null && held[i] != null) {
+                cards.addAll(held[i].items);
+                held[i] = null;
+            }
         }
         typeMask &= ~type.bit();
         onEdited();
@@ -372,8 +401,6 @@ public class PipeBlockEntity extends BlockEntity {
         }
         paint = tag.getByte("Paint") & 31;
         typeMask = tag.getInt("Types") & 31;
-        int[] held = tag.getIntArray("HeldEnergy");
-        heldEnergy = held.length == SLOTS ? held : null;
         onEdited();
     }
 
@@ -387,6 +414,10 @@ public class PipeBlockEntity extends BlockEntity {
             int j = slot(to.ordinal(), d);
             modes[j] = modes[i];
             modes[i] = (byte) ConnectionMode.OUTPUT.ordinal();
+            if (held != null) {
+                held[j] = held[i];
+                held[i] = null;
+            }
             CompoundTag saved = ends[i] == null ? null : ends[i].save(level.registryAccess());
             ends[i] = null;
             ends[j] = null;
@@ -432,6 +463,10 @@ public class PipeBlockEntity extends BlockEntity {
                 EndConfig e = ends[slot(t, d)];
                 if (e != null && !e.card.getStackInSlot(0).isEmpty()) {
                     drops.add(e.card.getStackInSlot(0).copy());
+                }
+                HeldGoods h = held(t, d);
+                if (h != null) {
+                    h.items.forEach(stack -> drops.add(stack.copy()));
                 }
             }
         }
@@ -644,8 +679,14 @@ public class PipeBlockEntity extends BlockEntity {
         if (!endTag.isEmpty()) {
             tag.put("Ends", endTag);
         }
-        if (heldEnergy != null && java.util.Arrays.stream(heldEnergy).anyMatch(e -> e > 0)) {
-            tag.putIntArray("HeldEnergy", heldEnergy);
+        CompoundTag heldTag = new CompoundTag();
+        for (int i = 0; held != null && i < SLOTS; i++) {
+            if (held[i] != null && !held[i].isEmpty()) {
+                heldTag.put(String.valueOf(i), held[i].save(registries));
+            }
+        }
+        if (!heldTag.isEmpty()) {
+            tag.put("Held", heldTag);
         }
         tag.putLong("KeyA", key.a());
         tag.putLong("KeyB", key.b());
@@ -678,6 +719,23 @@ public class PipeBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         typeMask = tag.getInt("Types") & 31;
         if (!tag.getBoolean("SyncOnly")) {
+            held = null;
+            CompoundTag heldTag = tag.getCompound("Held");
+            for (String k : heldTag.getAllKeys()) {
+                int i = Integer.parseInt(k);
+                if (i >= 0 && i < SLOTS) {
+                    if (held == null) {
+                        held = new HeldGoods[SLOTS];
+                    }
+                    held[i] = HeldGoods.load(heldTag.getCompound(k), registries);
+                }
+            }
+            int[] oldEnergy = tag.getIntArray("HeldEnergy"); // saved by 1.7.8
+            for (int i = 0; i < Math.min(oldEnergy.length, SLOTS); i++) {
+                if (oldEnergy[i] > 0) {
+                    holdAt(i / 6, Direction.from3DDataValue(i % 6)).energy = oldEnergy[i];
+                }
+            }
             paint = tag.getByte("Paint") & 31;
         }
         byte[] saved = tag.getByteArray("Modes");

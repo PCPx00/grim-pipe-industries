@@ -48,10 +48,31 @@ public final class TestCaps {
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, be, side) ->
                 FLUID.computeIfAbsent(pos.immutable(), p -> new FluidTank(20_000)), Blocks.LAPIS_BLOCK);
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> ITEMS.get(pos), Blocks.QUARTZ_BLOCK);
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) -> odd(pos, com.xtri6.grimpipes.pipe.ResourceKind.ENERGY), Blocks.PURPUR_BLOCK);
+        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, be, side) -> odd(pos, com.xtri6.grimpipes.pipe.ResourceKind.FLUID), Blocks.PURPUR_BLOCK);
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> odd(pos, com.xtri6.grimpipes.pipe.ResourceKind.ITEM), Blocks.PURPUR_BLOCK);
+        // Passes power straight on to whatever is east of it, the moment it gets any
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) -> new EnergyStorage(0) {
+            @Override
+            public int receiveEnergy(int n, boolean simulate) {
+                var next = side == null ? null : level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(side.getOpposite()), side);
+                return next == null ? 0 : next.receiveEnergy(n, simulate);
+            }
+
+            @Override
+            public boolean canReceive() {
+                return true;
+            }
+        }, Blocks.TARGET);
         // A pretend "machine" that takes items, fluids and energy, for the multi-pipe showcase.
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->
                 ENERGY.computeIfAbsent(pos.immutable(), p -> new EnergyStorage(1_000_000)), Blocks.BLAST_FURNACE);
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, be, side) ->
                 FLUID.computeIfAbsent(pos.immutable(), p -> new FluidTank(20_000)), Blocks.BLAST_FURNACE);
+    }
+
+    private static OddMachine odd(BlockPos pos, com.xtri6.grimpipes.pipe.ResourceKind kind) {
+        OddMachine m = OddMachine.AT.get(pos);
+        return m == null || m.kind != kind ? null : m;
     }
 }

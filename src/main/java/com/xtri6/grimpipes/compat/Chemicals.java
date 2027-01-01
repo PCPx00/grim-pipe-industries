@@ -49,6 +49,15 @@ public final class Chemicals {
         /** Pulls chemicals from an Input end into the network's outputs. Returns the amount moved. */
         long pull(PipeNetwork net, Endpoint src, long amount);
 
+        /** At the end of a tick: offers held chemicals back to where they came from. */
+        void giveBack(Endpoint src);
+
+        /** Held chemicals, for saving with the pipe. */
+        net.minecraft.nbt.Tag save(Object stack, net.minecraft.core.HolderLookup.Provider registries);
+
+        @Nullable
+        Object load(net.minecraft.nbt.Tag tag, net.minecraft.core.HolderLookup.Provider registries);
+
         /** Id of a chemical dragged in from an item list, or null if the object isn't one. */
         @Nullable
         net.minecraft.resources.ResourceLocation idOf(Object ingredient);

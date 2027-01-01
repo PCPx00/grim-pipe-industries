@@ -40,6 +40,21 @@ public final class Endpoint {
     /** Owned by the chemical bridge (a Mekanism capability cache when Mekanism is installed). */
     public Object chemicalCache;
 
+    private Guarded.Items safeItems;
+    private Guarded.Fluids safeFluids;
+    private Guarded.Energy safeEnergy;
+    private long faultUntil = Long.MIN_VALUE;
+    private static final java.util.Set<String> FAULTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The touched block threw an error: leave it alone for ten seconds, and say so in the log once per kind of block. */
+    public void fault(Throwable e) {
+        faultUntil = level().getGameTime() + 200;
+        String block = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level().getBlockState(target).getBlock()));
+        if (FAULTS.add(block)) {
+            com.xtri6.grimpipes.GrimPipes.LOGGER.error("{} at {} failed while a pipe was using it. Skipping it for 10 seconds at a time.", block, target.toShortString(), e);
+        }
+    }
+
     int cursor;
     int slotCursor;
     /** Outputs ordered by priority, then by pipe distance from this end (built on first use). */
@@ -260,19 +275,94 @@ public final class Endpoint {
         return pipe.endConfigOrNull(type, side);
     }
 
-    /** What the outputs really took in a tick when they last fell short of our promise, and how long to go by that. */
-    int provenRate;
-    long provenUntil;
-    private long promiseTime = -1;
-    private int promise;
+    // ---- Machines that push ----
+    // They ask "how much would fit?" first and may treat the answer as settled, so it has to hold up: whatever was
+    // promised is accepted, and what the outputs then won't take stays in the pipe's hands for the next tick.
 
-    void promise(long time, int amount) {
-        promiseTime = time;
-        promise = amount;
+    /** Most we promise, learned from outputs that took less than they said. Grows again while they keep up. */
+    private final long[] trust = new long[KINDS];
+    private final long[] promiseTime = new long[KINDS];
+    private final long[] promise = new long[KINDS];
+
+    /** One kind of resource, as {@link #push} sees it. */
+    public interface Goods {
+        long held();
+
+        void setHeld(long amount);
+
+        /** How much of this amount the outputs say they would take this tick. */
+        long room(long amount);
+
+        /** Delivers up to this amount; returns how much went. */
+        long route(long amount);
     }
 
-    int promised(long time) {
-        return promiseTime == time ? promise : 0;
+    /** Takes up to {@code allowed} from a pushing machine; returns how much was (or would be) accepted. */
+    public long push(ResourceKind kind, long allowed, boolean simulate, Goods goods) {
+        int k = kind.ordinal();
+        if (allowed <= 0 || !network.enter(kind)) {
+            return 0; // or it's our own stuff coming back round through a relay
+        }
+        try {
+            long time = level().getGameTime() + 1; // 0 means never
+            long held = goods.held();
+            if (simulate) {
+                long fits = goods.room(held + allowed);
+                if (trust[k] > 0) {
+                    fits = Math.min(fits, kind == ResourceKind.FLUID ? buckets(trust[k]) : trust[k]);
+                }
+                fits -= held;
+                if (kind == ResourceKind.FLUID && held % BUCKET != 0) {
+                    fits = Math.max(fits, BUCKET - held % BUCKET); // some tanks only take whole buckets
+                }
+                fits = Math.max(0, Math.min(allowed, fits));
+                promiseTime[k] = time;
+                promise[k] = fits;
+                return fits;
+            }
+            long promised = promiseTime[k] == time ? Math.min(allowed, promise[k]) : 0;
+            long went = goods.route(held + (promised > 0 ? promised : allowed));
+            // Without a promise to keep, only what really went is accepted.
+            long accepted = promised > 0 ? promised : Math.max(0, went - held);
+            long left = held + accepted - went;
+            goods.setHeld(left);
+            if (kind == ResourceKind.FLUID) {
+                heldWasPushed = left > 0;
+            }
+            if (left > 0) {
+                nextRun[k] = 0;
+                backoff[k] = 0;
+            }
+            promise[k] -= promised;
+            if (left > 0 && !(kind == ResourceKind.FLUID && left < BUCKET)) { // part of a bucket left over is no surprise
+                trust[k] = Math.max(BUCKET, went);
+            } else if (trust[k] > 0 && went >= trust[k]) {
+                trust[k] = trust[k] > Long.MAX_VALUE / 4 ? 0 : trust[k] * 2;
+            }
+            return accepted;
+        } finally {
+            network.leave(kind);
+        }
+    }
+
+    /** What this end took and couldn't deliver, or null. */
+    @Nullable
+    public com.xtri6.grimpipes.block.HeldGoods held() {
+        return pipe.held(type, side);
+    }
+
+    public boolean holds(ResourceKind kind) {
+        var held = held();
+        return held != null && held.has(kind);
+    }
+
+    /** Same, made if there is none yet. Call {@link #heldChanged} after changing it. */
+    public com.xtri6.grimpipes.block.HeldGoods hold() {
+        return pipe.holdAt(type, side);
+    }
+
+    public void heldChanged() {
+        pipe.heldChanged(type, side);
     }
 
     /** Power this end took but couldn't deliver or hand back. */
@@ -288,8 +378,9 @@ public final class Endpoint {
         return network.level();
     }
 
+    /** Whether the touched block can be used right now: loaded, and not skipped after an error. */
     public boolean targetLoaded() {
-        return level().isLoaded(target);
+        return level().getGameTime() >= faultUntil && level().isLoaded(target);
     }
 
     // ---- Capabilities of the touched block ----
@@ -302,7 +393,14 @@ public final class Endpoint {
         if (itemCache == null) {
             itemCache = BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, level(), target, side.getOpposite());
         }
-        return itemCache.getCapability();
+        IItemHandler now = itemCache.getCapability();
+        if (now == null) {
+            return null;
+        }
+        if (safeItems == null || safeItems.in != now) {
+            safeItems = new Guarded.Items(now, this);
+        }
+        return safeItems;
     }
 
     @Nullable
@@ -313,7 +411,14 @@ public final class Endpoint {
         if (fluidCache == null) {
             fluidCache = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, level(), target, side.getOpposite());
         }
-        return fluidCache.getCapability();
+        IFluidHandler now = fluidCache.getCapability();
+        if (now == null) {
+            return null;
+        }
+        if (safeFluids == null || safeFluids.in != now) {
+            safeFluids = new Guarded.Fluids(now, this);
+        }
+        return safeFluids;
     }
 
     @Nullable
@@ -324,7 +429,14 @@ public final class Endpoint {
         if (energyCache == null) {
             energyCache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level(), target, side.getOpposite());
         }
-        return energyCache.getCapability();
+        IEnergyStorage now = energyCache.getCapability();
+        if (now == null) {
+            return null;
+        }
+        if (safeEnergy == null || safeEnergy.in != now) {
+            safeEnergy = new Guarded.Energy(now, this);
+        }
+        return safeEnergy;
     }
 
     // ---- Scheduling with idle backoff ----
@@ -336,14 +448,17 @@ public final class Endpoint {
     void finish(ResourceKind kind, long time, long moved, int interval) {
         int k = kind.ordinal();
         if (moved > 0) {
-            record(kind, moved);
+            if (kind != ResourceKind.FLUID || moved > 1) {
+                record(kind, moved);
+            }
             backoff[k] = 0;
             nextRun[k] = time + interval;
         } else {
             // Checking an empty tank or battery is cheap, so those look again sooner than inventories do.
             int cap = kind == ResourceKind.ITEM ? Config.IDLE_BACKOFF_MAX.get() : Math.min(FAST_RETRY, Config.IDLE_BACKOFF_MAX.get());
             int max = Math.max(interval, cap);
-            backoff[k] = backoff[k] == 0 ? interval : Math.min(max, backoff[k] * 2);
+            // While something is still in hand, keep trying every time.
+            backoff[k] = backoff[k] == 0 || holds(kind) ? interval : Math.min(max, backoff[k] * 2);
             nextRun[k] = time + backoff[k];
         }
     }
@@ -361,11 +476,26 @@ public final class Endpoint {
         int k = kind.ordinal();
         long window = time / Math.max(1, windowTicks);
         if (budgetWindow[k] != window) {
+            // Anything over the limit (a whole bucket through a slow end) is worked off first.
+            long passed = budgetWindow[k] < 0 ? Long.MAX_VALUE / perWindow : window - budgetWindow[k];
+            budgetUsed[k] = passed < 0 || passed >= budgetUsed[k] / perWindow + 1 ? 0 : budgetUsed[k] - passed * perWindow;
             budgetWindow[k] = window;
-            budgetUsed[k] = 0;
         }
-        return Math.max(0, perWindow - budgetUsed[k]);
+        long left = Math.max(0, perWindow - budgetUsed[k]);
+        return kind == ResourceKind.FLUID && left > 0 ? buckets(left) : left;
     }
+
+    /** Many tanks only deal in whole buckets, so an end may always move one and then wait until it has earned it. */
+    static final int BUCKET = 1000;
+
+    private static long buckets(long amount) {
+        return amount > Long.MAX_VALUE / 2 ? amount : (amount + BUCKET - 1) / BUCKET * BUCKET;
+    }
+
+    /** What this end holds came from a machine that pushed it in. */
+    boolean heldWasPushed;
+    /** Fluid pulled ahead of this end's rate. */
+    long fluidDebt;
 
     void spend(ResourceKind kind, long amount) {
         budgetUsed[kind.ordinal()] += amount;

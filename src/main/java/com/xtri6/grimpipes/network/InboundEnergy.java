@@ -42,30 +42,35 @@ public final class InboundEnergy implements IEnergyStorage {
         if (allowed <= 0) {
             return 0;
         }
-        if (e.heldEnergy() > 0) {
-            return 0; // still passing on what came before
-        }
-        long time = e.level().getGameTime();
-        if (simulate) {
-            int room = EnergyTransport.room(e.network(), e, allowed, true);
-            if (time < e.provenUntil && room > e.provenRate) {
-                room = Math.max(e.provenRate, EnergyTransport.room(e.network(), e, allowed, false));
+        int took = (int) e.push(ResourceKind.ENERGY, allowed, simulate, new Endpoint.Goods() {
+            @Override
+            public long held() {
+                return e.heldEnergy();
             }
-            e.promise(time, room);
-            return room;
+
+            @Override
+            public void setHeld(long amount) {
+                e.holdEnergy((int) amount);
+            }
+
+            @Override
+            public long room(long amount) {
+                return EnergyTransport.room(e.network(), e, clamp(amount));
+            }
+
+            @Override
+            public long route(long amount) {
+                return EnergyTransport.route(e.network(), e, clamp(amount));
+            }
+        });
+        if (!simulate) {
+            e.spend(ResourceKind.ENERGY, took);
         }
-        int moved = EnergyTransport.route(e.network(), e, allowed);
-        int owed = Math.min(allowed, e.promised(time)) - moved;
-        if (moved > 0 && owed > 0) {
-            // The sender may already have given this up on our word, so the pipe keeps it and passes it on next tick.
-            e.holdEnergy(owed);
-            e.provenRate = moved;
-            e.provenUntil = time + 200;
-        } else {
-            owed = 0;
-        }
-        e.spend(ResourceKind.ENERGY, moved + owed);
-        return moved + owed;
+        return took;
+    }
+
+    private static int clamp(long n) {
+        return (int) Math.min(Integer.MAX_VALUE, n);
     }
 
     @Override

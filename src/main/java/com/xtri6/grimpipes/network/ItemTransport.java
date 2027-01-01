@@ -24,8 +24,8 @@ final class ItemTransport {
     private ItemTransport() {
     }
 
-    /** Pulls up to one operation's worth of items from an Input end. Returns how many moved. */
-    static int pull(PipeNetwork net, Endpoint src) {
+    /** Pulls up to {@code budget} items from an Input end. Returns how many moved. */
+    static int pull(PipeNetwork net, Endpoint src, int budget) {
         IItemHandler from = src.items();
         if (from == null) {
             return 0;
@@ -39,7 +39,6 @@ final class ItemTransport {
         if (net.outputs().isEmpty() && !canVoid) {
             return 0;
         }
-        int budget = src.tier().itemsPerOperation();
         int moved = 0;
         int start = Math.floorMod(src.slotCursor, slots);
         int reserve = src.reserve();

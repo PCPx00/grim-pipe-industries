@@ -77,6 +77,27 @@ public class PipeBlockEntity extends BlockEntity {
         super(Registration.PIPE_ENTITY.get(), pos, state);
     }
 
+    /** Power taken from a source that no machine took in the end, per slot. Null while there is none. */
+    @Nullable
+    private int[] heldEnergy;
+
+    public int heldEnergy(int type, Direction dir) {
+        return heldEnergy == null ? 0 : heldEnergy[slot(type, dir)];
+    }
+
+    public void holdEnergy(int type, Direction dir, int amount) {
+        if (amount == heldEnergy(type, dir)) {
+            return;
+        }
+        if (heldEnergy == null) {
+            heldEnergy = new int[SLOTS];
+        }
+        heldEnergy[slot(type, dir)] = amount;
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
     private static int slot(int type, Direction dir) {
         return type * 6 + dir.get3DDataValue();
     }
@@ -351,6 +372,8 @@ public class PipeBlockEntity extends BlockEntity {
         }
         paint = tag.getByte("Paint") & 31;
         typeMask = tag.getInt("Types") & 31;
+        int[] held = tag.getIntArray("HeldEnergy");
+        heldEnergy = held.length == SLOTS ? held : null;
         onEdited();
     }
 
@@ -620,6 +643,9 @@ public class PipeBlockEntity extends BlockEntity {
         }
         if (!endTag.isEmpty()) {
             tag.put("Ends", endTag);
+        }
+        if (heldEnergy != null && java.util.Arrays.stream(heldEnergy).anyMatch(e -> e > 0)) {
+            tag.putIntArray("HeldEnergy", heldEnergy);
         }
         tag.putLong("KeyA", key.a());
         tag.putLong("KeyB", key.b());

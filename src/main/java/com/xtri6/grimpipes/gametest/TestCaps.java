@@ -22,6 +22,8 @@ public final class TestCaps {
     public static final Map<BlockPos, EnergyStorage> ENERGY = new ConcurrentHashMap<>();
     public static final Map<BlockPos, FluidTank> FLUID = new ConcurrentHashMap<>();
 
+    public static final Map<BlockPos, net.neoforged.neoforge.items.IItemHandler> ITEMS = new ConcurrentHashMap<>();
+
     private TestCaps() {
     }
 
@@ -45,6 +47,7 @@ public final class TestCaps {
                 }), Blocks.GOLD_BLOCK);
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, be, side) ->
                 FLUID.computeIfAbsent(pos.immutable(), p -> new FluidTank(20_000)), Blocks.LAPIS_BLOCK);
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> ITEMS.get(pos), Blocks.QUARTZ_BLOCK);
         // A pretend "machine" that takes items, fluids and energy, for the multi-pipe showcase.
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->
                 ENERGY.computeIfAbsent(pos.immutable(), p -> new EnergyStorage(1_000_000)), Blocks.BLAST_FURNACE);

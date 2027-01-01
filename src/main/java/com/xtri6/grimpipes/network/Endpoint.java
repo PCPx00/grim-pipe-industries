@@ -23,6 +23,8 @@ import net.neoforged.neoforge.items.IItemHandler;
  * touches, round-robin cursors, idle backoff and per-tick budgets for things pushed into the pipe.
  */
 public final class Endpoint {
+    /** Longest wait, in ticks, before an idle end checks for fluid, energy or chemicals again. */
+    private static final int FAST_RETRY = 5;
     private static final int KINDS = ResourceKind.values().length;
 
     private final PipeNetwork network;
@@ -258,6 +260,30 @@ public final class Endpoint {
         return pipe.endConfigOrNull(type, side);
     }
 
+    /** What the outputs really took in a tick when they last fell short of our promise, and how long to go by that. */
+    int provenRate;
+    long provenUntil;
+    private long promiseTime = -1;
+    private int promise;
+
+    void promise(long time, int amount) {
+        promiseTime = time;
+        promise = amount;
+    }
+
+    int promised(long time) {
+        return promiseTime == time ? promise : 0;
+    }
+
+    /** Power this end took but couldn't deliver or hand back. */
+    int heldEnergy() {
+        return pipe.heldEnergy(type, side);
+    }
+
+    void holdEnergy(int amount) {
+        pipe.holdEnergy(type, side, amount);
+    }
+
     public ServerLevel level() {
         return network.level();
     }
@@ -314,7 +340,9 @@ public final class Endpoint {
             backoff[k] = 0;
             nextRun[k] = time + interval;
         } else {
-            int max = Math.max(interval, Config.IDLE_BACKOFF_MAX.get());
+            // Checking an empty tank or battery is cheap, so those look again sooner than inventories do.
+            int cap = kind == ResourceKind.ITEM ? Config.IDLE_BACKOFF_MAX.get() : Math.min(FAST_RETRY, Config.IDLE_BACKOFF_MAX.get());
+            int max = Math.max(interval, cap);
             backoff[k] = backoff[k] == 0 ? interval : Math.min(max, backoff[k] * 2);
             nextRun[k] = time + backoff[k];
         }

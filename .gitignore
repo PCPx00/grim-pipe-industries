@@ -30,6 +30,7 @@ run-shots/
 run-shots-server/
 run-mekcheck/
 run-compat/
+run-bench/
 run-smoke/
 
 __pycache__/

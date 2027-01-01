@@ -26,7 +26,6 @@ public final class Config {
     private static final int[] D_CHEMICAL = {200, 800, 3_200, 12_800, 51_200};
 
     public static final ModConfigSpec.IntValue IDLE_BACKOFF_MAX;
-    public static final ModConfigSpec.IntValue FLUID_INTERVAL;
     public static final ModConfigSpec.BooleanValue FLOW_ANIMATION;
     public static final ModConfigSpec.IntValue SOUL_LINK_RANGE;
     public static final ModConfigSpec.BooleanValue CROSS_DIMENSION_LINKS;
@@ -53,12 +52,9 @@ public final class Config {
         BUILDER.push("performance");
         IDLE_BACKOFF_MAX = BUILDER
                 .comment("When an Input end finds nothing to move, it waits longer before trying again, up to this many ticks.",
-                        "Higher = less work on idle pipes, slower to notice new items. Set to 1 to disable backoff.")
+                        "Higher = less work on idle pipes, slower to notice new items. Set to 1 to disable backoff.",
+                        "Fluids, energy and chemicals never wait longer than 5 ticks.")
                 .defineInRange("idleBackoffMaxTicks", 40, 1, 400);
-        FLUID_INTERVAL = BUILDER
-                .comment("Fluids and chemicals are moved in batches every this many ticks (the per-tick rate is multiplied to match).",
-                        "Energy always moves every tick.")
-                .defineInRange("fluidBatchTicks", 2, 1, 20);
         BUILDER.pop();
 
         BUILDER.push("features");

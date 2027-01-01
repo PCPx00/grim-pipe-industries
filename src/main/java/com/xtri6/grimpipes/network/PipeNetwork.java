@@ -3,7 +3,6 @@ package com.xtri6.grimpipes.network;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.xtri6.grimpipes.Config;
 import com.xtri6.grimpipes.block.PipeBlockEntity;
 import com.xtri6.grimpipes.compat.Chemicals;
 import com.xtri6.grimpipes.pipe.PipeType;
@@ -188,8 +187,6 @@ public final class PipeNetwork {
             return; // nothing pulls on this network: zero work
         }
         refreshOutputs();
-        int batch = Config.FLUID_INTERVAL.get();
-        boolean batchTick = time % batch == 0;
         for (Endpoint src : inputs) {
             if (destroyed) {
                 return;
@@ -201,22 +198,40 @@ public final class PipeNetwork {
                 if (!src.ready(kind, time)) {
                     continue;
                 }
-                switch (kind) {
-                    case ITEM -> src.finish(kind, time, ItemTransport.pull(this, src), src.tier().itemInterval());
-                    case FLUID -> {
-                        if (batchTick) {
-                            src.finish(kind, time, FluidTransport.pull(this, src, (long) src.tier().fluidPerTick() * batch), batch);
-                        }
-                    }
-                    case ENERGY -> src.finish(kind, time, EnergyTransport.pull(this, src, src.tier().energyPerTick()), 1);
-                    case CHEMICAL -> {
-                        if (batchTick && Chemicals.bridge() != null) {
-                            src.finish(kind, time, Chemicals.bridge().pull(this, src, src.tier().chemicalPerTick() * batch), batch);
-                        }
-                    }
-                }
+                long rate = switch (kind) {
+                    case ITEM -> src.tier().itemsPerOperation();
+                    case FLUID -> src.tier().fluidPerTick();
+                    case ENERGY -> src.tier().energyPerTick();
+                    case CHEMICAL -> src.tier().chemicalPerTick();
+                };
+                src.finish(kind, time, fill(src, kind, rate), kind == ResourceKind.ITEM ? src.tier().itemInterval() : 1);
             }
         }
+    }
+
+    /** Most times one end asks again in a tick, so a machine that only moves crumbs can't hold up the server. */
+    static final int MAX_ROUNDS = 256;
+
+    /**
+     * Many machines only hand out or take a set amount each time they are asked (a stack, a bucket, 10k FE), so this
+     * keeps asking until the end's rate is used up or nothing moves anymore.
+     */
+    private long fill(Endpoint src, ResourceKind kind, long rate) {
+        long moved = 0;
+        for (int round = 0; round < MAX_ROUNDS && moved < rate; round++) {
+            long left = rate - moved;
+            long m = switch (kind) {
+                case ITEM -> ItemTransport.pull(this, src, (int) left);
+                case FLUID -> FluidTransport.pull(this, src, left);
+                case ENERGY -> EnergyTransport.pull(this, src, left);
+                case CHEMICAL -> Chemicals.bridge() == null ? 0 : Chemicals.bridge().pull(this, src, left);
+            };
+            if (m <= 0) {
+                break;
+            }
+            moved += m;
+        }
+        return moved;
     }
 
     public int groupCount() {

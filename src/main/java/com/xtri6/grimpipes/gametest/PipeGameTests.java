@@ -233,6 +233,179 @@ public final class PipeGameTests {
         });
     }
 
+    /** Tanks that only move a bucket each time they are asked must not hold the line back. */
+    @GameTest(template = "empty", timeoutTicks = 30)
+    public static void fluidReachesItsRateWithSlowTanks(GameTestHelper h) {
+        class Slow extends net.neoforged.neoforge.fluids.capability.templates.FluidTank {
+            Slow() {
+                super(200_000);
+            }
+
+            @Override
+            public int fill(net.neoforged.neoforge.fluids.FluidStack s, FluidAction a) {
+                return super.fill(s.copyWithAmount(Math.min(1000, s.getAmount())), a);
+            }
+
+            @Override
+            public net.neoforged.neoforge.fluids.FluidStack drain(int n, FluidAction a) {
+                return super.drain(Math.min(1000, n), a);
+            }
+        }
+        Slow from = new Slow();
+        Slow to = new Slow();
+        from.setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 200_000));
+        TestCaps.FLUID.put(h.absolutePos(new BlockPos(0, 1, 0)), from);
+        TestCaps.FLUID.put(h.absolutePos(new BlockPos(2, 1, 0)), to);
+        h.setBlock(0, 1, 0, Blocks.GOLD_BLOCK);
+        h.setBlock(2, 1, 0, Blocks.LAPIS_BLOCK);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.FLUID);
+        p.setMode(PipeType.FLUID.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.FLUID, Direction.WEST, PipeTier.SOULFORGED);
+        h.succeedWhen(() -> h.assertTrue(to.getFluidAmount() == 200_000, "moved " + to.getFluidAmount() + " mB"));
+    }
+
+    /** Same for power: 10k FE at a time on both sides. */
+    @GameTest(template = "empty", timeoutTicks = 30)
+    public static void energyReachesItsRateWithSlowMachines(GameTestHelper h) {
+        var from = new net.neoforged.neoforge.energy.EnergyStorage(20_000_000, 10_000, 10_000, 20_000_000);
+        var to = new net.neoforged.neoforge.energy.EnergyStorage(20_000_000, 10_000, 0, 0);
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(0, 1, 0)), from);
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(2, 1, 0)), to);
+        h.setBlock(0, 1, 0, Blocks.COPPER_BLOCK);
+        h.setBlock(2, 1, 0, Blocks.IRON_BLOCK);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.OMNI);
+        p.setMode(PipeType.OMNI.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.OMNI, Direction.WEST, PipeTier.SOULFORGED);
+        h.succeedWhen(() -> h.assertTrue(to.getEnergyStored() == 20_000_000, "moved " + to.getEnergyStored() + " FE"));
+    }
+
+    /** A machine that agrees to everything and then takes less (a reactor injector) must not make power disappear. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void energyIsNeverLost(GameTestHelper h) {
+        var from = new net.neoforged.neoforge.energy.EnergyStorage(1_000_000, 0, 1_000_000, 1_000_000);
+        var to = new net.neoforged.neoforge.energy.EnergyStorage(1_000_000, 1_000_000, 0, 0) {
+            long lastTick = -1;
+
+            @Override
+            public int receiveEnergy(int n, boolean simulate) {
+                if (simulate) {
+                    return n;
+                }
+                if (lastTick == h.getLevel().getGameTime()) {
+                    return 0;
+                }
+                lastTick = h.getLevel().getGameTime();
+                return super.receiveEnergy(Math.min(n, 30_000), false);
+            }
+        };
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(0, 1, 0)), from);
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(2, 1, 0)), to);
+        h.setBlock(0, 1, 0, Blocks.COPPER_BLOCK);
+        h.setBlock(2, 1, 0, Blocks.IRON_BLOCK);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ENERGY);
+        p.setMode(PipeType.ENERGY.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.ENERGY, Direction.WEST, PipeTier.SOULFORGED);
+        h.succeedWhen(() -> {
+            int total = from.getEnergyStored() + to.getEnergyStored() + p.heldEnergy(PipeType.ENERGY.ordinal(), Direction.WEST);
+            if (total != 1_000_000) {
+                h.fail("power went missing: " + (1_000_000 - total) + " FE");
+            }
+            h.assertTrue(to.getEnergyStored() == 1_000_000, "delivered " + to.getEnergyStored() + " FE");
+        });
+    }
+
+    /** Flux Points ask first and then push that much. Small bites must not slow them down, and nothing may go missing. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void pushedEnergyReachesItsRate(GameTestHelper h) {
+        int[] given = {0};
+        long[] tick = {-1, 0};
+        boolean[] limited = {false};
+        var to = new net.neoforged.neoforge.energy.EnergyStorage(8_000_000, 10_000, 0, 0) {
+            @Override
+            public int receiveEnergy(int n, boolean simulate) {
+                // Second half of the test: a machine that only takes 200k per tick in all, whatever it says.
+                if (limited[0] && !simulate) {
+                    if (tick[0] != h.getLevel().getGameTime()) {
+                        tick[0] = h.getLevel().getGameTime();
+                        tick[1] = 0;
+                    }
+                    n = (int) Math.min(n, 200_000 - tick[1]);
+                    int m = super.receiveEnergy(n, false);
+                    tick[1] += m;
+                    return m;
+                }
+                return super.receiveEnergy(n, simulate);
+            }
+        };
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(2, 1, 0)), to);
+        h.setBlock(2, 1, 0, Blocks.IRON_BLOCK);
+        h.setBlock(0, 1, 0, Blocks.COPPER_BLOCK);
+        TestCaps.ENERGY.put(h.absolutePos(new BlockPos(0, 1, 0)), new net.neoforged.neoforge.energy.EnergyStorage(1, 0, 0, 0));
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ENERGY);
+        p.setMode(PipeType.ENERGY.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.ENERGY, Direction.WEST, PipeTier.SOULFORGED);
+        int[] best = {0};
+        h.onEachTick(() -> {
+            var in = h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
+                    h.absolutePos(new BlockPos(1, 1, 0)), Direction.WEST);
+            if (in == null || given[0] >= 7_000_000) {
+                return;
+            }
+            limited[0] = given[0] >= 2_000_000;
+            // The trusting kind: takes the first answer as done.
+            int ok = in.receiveEnergy(7_000_000 - given[0], true);
+            in.receiveEnergy(ok, false);
+            best[0] = Math.max(best[0], ok);
+            given[0] += ok;
+        });
+        h.succeedWhen(() -> {
+            int held = p.heldEnergy(PipeType.ENERGY.ordinal(), Direction.WEST);
+            if (to.getEnergyStored() + held != given[0]) {
+                h.fail("power went missing: gave " + given[0] + ", arrived " + to.getEnergyStored() + ", held " + held);
+            }
+            h.assertTrue(to.getEnergyStored() == 7_000_000, "arrived " + to.getEnergyStored());
+            h.assertTrue(best[0] >= 2_000_000, "best push was only " + best[0]);
+        });
+    }
+
+    /** One big slot that gives a stack at a time (a drawer or bin) still feeds a Soulforged end at full speed. */
+    @GameTest(template = "empty", timeoutTicks = 30)
+    public static void itemsReachTheirRateFromOneSlot(GameTestHelper h) {
+        int[] left = {1280};
+        TestCaps.ITEMS.put(h.absolutePos(new BlockPos(0, 1, 0)), new net.neoforged.neoforge.items.IItemHandler() {
+            @Override public int getSlots() { return 1; }
+            @Override public ItemStack getStackInSlot(int s) { return left[0] <= 0 ? ItemStack.EMPTY : new ItemStack(Items.COBBLESTONE, left[0]); }
+            @Override public ItemStack insertItem(int s, ItemStack in, boolean sim) { return in; }
+            @Override public int getSlotLimit(int s) { return 100_000; }
+            @Override public boolean isItemValid(int s, ItemStack in) { return false; }
+            @Override public ItemStack extractItem(int s, int n, boolean sim) {
+                int m = Math.min(Math.min(64, n), left[0]);
+                if (!sim) {
+                    left[0] -= m;
+                }
+                return m <= 0 ? ItemStack.EMPTY : new ItemStack(Items.COBBLESTONE, m);
+            }
+        });
+        h.setBlock(0, 1, 0, Blocks.QUARTZ_BLOCK);
+        Container b = chest(h, 2, 1, 0);
+        PipeBlockEntity p = pipe(h, 1, 1, 0, PipeType.ITEM);
+        p.setMode(PipeType.ITEM.ordinal(), Direction.WEST, ConnectionMode.INPUT);
+        card(p, PipeType.ITEM, Direction.WEST, PipeTier.SOULFORGED);
+        long[] first = {-1, -1};
+        h.onEachTick(() -> {
+            if (first[0] < 0 && left[0] < 1280) {
+                first[0] = h.getTick();
+            }
+            if (first[1] < 0 && left[0] == 0) {
+                first[1] = h.getTick();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(count(b, Items.COBBLESTONE) == 1280, "moved " + count(b, Items.COBBLESTONE));
+            h.assertTrue(first[1] >= 0 && first[1] - first[0] <= 5, "took " + (first[1] - first[0]) + " ticks for 1280 items");
+        });
+    }
+
     /** A fluid filter uses buckets: a water bucket in a whitelist lets only water through. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void fluidWhitelistBlocksOtherFluids(GameTestHelper h) {

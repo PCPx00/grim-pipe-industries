@@ -51,6 +51,9 @@ public final class GrimPipes {
                 if (Boolean.getBoolean("grimpipes.compat")) {
                     Class.forName("com.xtri6.grimpipes.gametest.CompatServerCheck").getMethod("register", IEventBus.class).invoke(null, modBus);
                 }
+                if (Boolean.getBoolean("grimpipes.bench")) {
+                    Class.forName("com.xtri6.grimpipes.gametest.SpeedBench").getMethod("register", IEventBus.class).invoke(null, modBus);
+                }
                 if (Boolean.getBoolean("grimpipes.guiaudit")) {
                     Class.forName("com.xtri6.grimpipes.gametest.ClientGuiAudit").getMethod("register", IEventBus.class).invoke(null, modBus);
                 }

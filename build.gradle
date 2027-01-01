@@ -105,6 +105,13 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'grimpipes.compat', 'true'
         }
+        // Real transfer speeds next to other mods' pipes (their jars go in run-bench/mods)
+        speedBench {
+            server()
+            gameDirectory = project.file('run-bench')
+            programArgument '--nogui'
+            systemProperty 'grimpipes.bench', 'true'
+        }
         // DEV-ONLY-COMPAT-RUN-END
 
         // DEV-ONLY-SMOKE-BEGIN: headless client check of screens and rendering (xvfb-run ./gradlew runSmoke)

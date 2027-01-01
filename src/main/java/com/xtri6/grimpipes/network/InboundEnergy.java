@@ -42,11 +42,30 @@ public final class InboundEnergy implements IEnergyStorage {
         if (allowed <= 0) {
             return 0;
         }
-        int moved = EnergyTransport.route(e.network(), e, allowed, simulate);
-        if (!simulate) {
-            e.spend(ResourceKind.ENERGY, moved);
+        if (e.heldEnergy() > 0) {
+            return 0; // still passing on what came before
         }
-        return moved;
+        long time = e.level().getGameTime();
+        if (simulate) {
+            int room = EnergyTransport.room(e.network(), e, allowed, true);
+            if (time < e.provenUntil && room > e.provenRate) {
+                room = Math.max(e.provenRate, EnergyTransport.room(e.network(), e, allowed, false));
+            }
+            e.promise(time, room);
+            return room;
+        }
+        int moved = EnergyTransport.route(e.network(), e, allowed);
+        int owed = Math.min(allowed, e.promised(time)) - moved;
+        if (moved > 0 && owed > 0) {
+            // The sender may already have given this up on our word, so the pipe keeps it and passes it on next tick.
+            e.holdEnergy(owed);
+            e.provenRate = moved;
+            e.provenUntil = time + 200;
+        } else {
+            owed = 0;
+        }
+        e.spend(ResourceKind.ENERGY, moved + owed);
+        return moved + owed;
     }
 
     @Override

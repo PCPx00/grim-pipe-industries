@@ -130,25 +130,30 @@ final class FluidTransport {
         int cursor = net.pushCursor[ResourceKind.FLUID.ordinal()];
         int remaining = resource.getAmount();
         int total = 0;
-        for (int i = 0; i < n && remaining > 0; i++) {
-            Endpoint dest = net.outputAt(cursor, i);
-            if (from != null && dest.sameTarget(from)) {
-                continue;
+        // Only real moves can repeat: asking twice without moving anything gives the same answer twice.
+        int rounds = action.execute() ? PipeNetwork.MAX_ROUNDS : 1;
+        for (int round = 0, before = -1; round < rounds && remaining > 0 && total != before; round++) {
+            before = total;
+            for (int i = 0; i < n && remaining > 0; i++) {
+                Endpoint dest = net.outputAt(cursor, i);
+                if (from != null && dest.sameTarget(from)) {
+                    continue;
+                }
+                IFluidHandler to = dest.fluids();
+                if (to == null || !dest.accepts(resource)) {
+                    continue;
+                }
+                int room = dest.fluidRoom(to, resource.copyWithAmount(remaining));
+                if (room <= 0) {
+                    continue;
+                }
+                int filled = to.fill(resource.copyWithAmount(room), action);
+                if (action.execute()) {
+                    dest.record(ResourceKind.FLUID, filled);
+                }
+                total += filled;
+                remaining -= filled;
             }
-            IFluidHandler to = dest.fluids();
-            if (to == null || !dest.accepts(resource)) {
-                continue;
-            }
-            int room = dest.fluidRoom(to, resource.copyWithAmount(remaining));
-            if (room <= 0) {
-                continue;
-            }
-            int filled = to.fill(resource.copyWithAmount(room), action);
-            if (action.execute()) {
-                dest.record(ResourceKind.FLUID, filled);
-            }
-            total += filled;
-            remaining -= filled;
         }
         if (action.execute()) {
             net.pushCursor[ResourceKind.FLUID.ordinal()] = cursor + 1;

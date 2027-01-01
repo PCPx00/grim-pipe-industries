@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.8 — Full speed
+
+**Fixed**
+- Fluid, energy, chemical and item pipes now reach the speed on their card. Before, a machine or tank that only moves a little each time it's asked (a bucket, a stack, 10k FE) held the whole line to that.
+- Fluids and chemicals move every tick. They used to skip every other one, which cut small tanks to half speed.
+- Power from blocks that push it, like a Flux Point, isn't limited by machines that charge in small bites anymore.
+- Power no longer disappears when a machine asks for more than it ends up taking, like a Draconic Reactor's energy injector. The pipe keeps the rest and sends it next.
+- Fluid, energy and chemical lines start moving again within a quarter second after a pause. It could take two seconds.
+
 ## 1.7.7 — Skull logo is back
 
 - **Changed:** the mod logo is the skull on the four-line pipe from 1.7.4 again.

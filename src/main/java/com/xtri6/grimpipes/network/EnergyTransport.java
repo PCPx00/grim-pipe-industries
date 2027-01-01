@@ -2,40 +2,48 @@ package com.xtri6.grimpipes.network;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.xtri6.grimpipes.pipe.ResourceKind;
+
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * Energy routing. Each tick an Input end's energy is split evenly across outputs first, then any
- * leftover goes to whoever still has room. Pipes store no energy.
+ * leftover goes to whoever still has room.
  */
 final class EnergyTransport {
     private EnergyTransport() {
     }
 
-    static int pull(PipeNetwork net, Endpoint src, int rate) {
+    static long pull(PipeNetwork net, Endpoint src, long rate) {
         IEnergyStorage from = src.energy();
-        if (from == null || !from.canExtract()) {
+        boolean gives = from != null && from.canExtract();
+        int held = src.heldEnergy();
+        if (!gives && held == 0) {
             return 0;
         }
-        int available = from.extractEnergy(rate, true);
-        if (available <= 0) {
+        // Power a machine turned down after we already took it goes out first; nothing new is taken until it's gone.
+        int amount = held > 0 ? held : from.extractEnergy((int) Math.min(Integer.MAX_VALUE, rate), true);
+        if (amount <= 0) {
             return 0;
         }
-        int moved = distribute(net, src, available, from);
+        int moved = distribute(net, src, amount, held > 0 ? null : from);
         src.advance();
         return moved;
     }
 
     /**
      * Sends up to {@code amount} FE to outputs. When {@code source} is given, energy is extracted from it
-     * as it is delivered; when null (energy pushed into the pipe) it is simply delivered.
+     * as it is delivered; when null (held power, or energy pushed into the pipe) it is simply delivered.
      */
     static int distribute(PipeNetwork net, @Nullable Endpoint src, int amount, @Nullable IEnergyStorage source) {
+        boolean pulling = src != null && (source != null || src.heldEnergy() > 0);
+        int hand = source == null && pulling ? src.heldEnergy() : 0;
         int remaining = amount;
         int moved = 0;
-        int cursor = net.pushCursor[com.xtri6.grimpipes.pipe.ResourceKind.ENERGY.ordinal()];
+        int cursor = net.pushCursor[ResourceKind.ENERGY.ordinal()];
         boolean nearestFirst = src != null && src.distribution() == com.xtri6.grimpipes.pipe.Distribution.NEAREST;
         // Highest priority group first; inside a group, split evenly, then let anyone with room take the rest.
+        out:
         for (int g = 0; g < net.groupCount() && remaining > 0; g++) {
             int n = net.groupSize(g);
             for (int pass = 0; pass < 2 && remaining > 0; pass++) {
@@ -52,47 +60,79 @@ final class EnergyTransport {
                         continue;
                     }
                     int share = pass == 0 && !nearestFirst ? Math.max(1, remaining / Math.max(1, receivers - i)) : remaining;
-                    int accepted = to.receiveEnergy(Math.min(share, remaining), true);
+                    int accepted = Math.min(share, to.receiveEnergy(Math.min(share, remaining), true));
                     if (accepted <= 0) {
                         continue;
                     }
-                    int taken = source != null ? source.extractEnergy(accepted, false) : accepted;
-                    if (taken <= 0) {
-                        return moved;
+                    int given;
+                    if (pulling) {
+                        if (hand < accepted && source != null) {
+                            hand += source.extractEnergy(accepted - hand, false);
+                        }
+                        int offer = Math.min(hand, accepted);
+                        if (offer <= 0) {
+                            break out; // the source ran dry
+                        }
+                        given = to.receiveEnergy(offer, false);
+                        hand -= given;
+                    } else {
+                        given = to.receiveEnergy(accepted, false);
                     }
-                    int given = to.receiveEnergy(taken, false);
-                    if (given < taken && source != null) {
-                        source.receiveEnergy(taken - given, false);
-                    }
-                    dest.record(com.xtri6.grimpipes.pipe.ResourceKind.ENERGY, given);
+                    dest.record(ResourceKind.ENERGY, given);
                     moved += given;
-                    remaining -= taken;
+                    remaining -= given;
                 }
             }
+        }
+        if (pulling) {
+            // Some machines say yes to everything and then take less. Hand the rest back, or keep it for next time.
+            if (hand > 0 && source != null && source.canReceive()) {
+                hand -= source.receiveEnergy(hand, false);
+            }
+            src.holdEnergy(hand);
         }
         return moved;
     }
 
-    static int route(PipeNetwork net, @Nullable Endpoint from, int amount, boolean simulate) {
+    /** Power pushed into an Input end. Keeps offering until it's all gone or nobody takes more. */
+    static int route(PipeNetwork net, Endpoint from, int amount) {
         net.refreshOutputs();
-        int n = net.outputs().size();
-        if (n == 0 || amount <= 0) {
-            return 0;
-        }
-        if (simulate) {
-            int total = 0;
-            for (int i = 0; i < n && total < amount; i++) {
-                Endpoint dest = net.outputAt(0, i);
-                if (from != null && dest.sameTarget(from)) {
-                    continue;
-                }
-                IEnergyStorage to = dest.energy();
-                if (to != null && to.canReceive()) {
-                    total += to.receiveEnergy(amount - total, true);
-                }
+        int moved = 0;
+        for (int round = 0; round < PipeNetwork.MAX_ROUNDS && moved < amount && !net.outputs().isEmpty(); round++) {
+            int m = distribute(net, from, amount - moved, null);
+            if (m <= 0) {
+                break;
             }
-            return total;
+            moved += m;
         }
-        return distribute(net, from, amount, null);
+        return moved;
+    }
+
+    /**
+     * How much of {@code amount} the outputs would take this tick. Machines only answer for a single call, so with
+     * {@code stretch} a machine that takes some of it is counted for as many calls as it has room for.
+     */
+    static int room(PipeNetwork net, Endpoint from, int amount, boolean stretch) {
+        net.refreshOutputs();
+        long total = 0;
+        int n = net.outputs().size();
+        for (int i = 0; i < n && total < amount; i++) {
+            Endpoint dest = net.outputAt(0, i);
+            if (dest.sameTarget(from)) {
+                continue;
+            }
+            IEnergyStorage to = dest.energy();
+            if (to == null || !to.canReceive()) {
+                continue;
+            }
+            long ask = amount - total;
+            long takes = Math.max(0, Math.min(ask, to.receiveEnergy((int) ask, true)));
+            if (stretch && takes > 0 && takes < ask) {
+                long space = (long) to.getMaxEnergyStored() - to.getEnergyStored();
+                takes = Math.max(takes, Math.min(Math.min(ask, space), takes * PipeNetwork.MAX_ROUNDS));
+            }
+            total += takes;
+        }
+        return (int) Math.min(amount, total);
     }
 }
